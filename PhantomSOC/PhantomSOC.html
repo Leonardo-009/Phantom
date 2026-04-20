@@ -1,0 +1,3877 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhantomSOC — Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #06090e;
+  --bg2: #0a1018;
+  --bg3: #0e1620;
+  --bg4: #141d2a;
+  --panel: #0c141e;
+  --panel2: rgba(12, 20, 30, 0.72);
+  --border: rgba(30, 58, 80, 0.55);
+  --border2: rgba(36, 52, 71, 0.75);
+  --accent: #2ee6ff;
+  --accent-dim: rgba(46, 230, 255, 0.12);
+  --accent2: #00ff9d;
+  --accent3: #ff4757;
+  --accent4: #ffa502;
+  --accent5: #c084fc;
+  --text: #eef6ff;
+  --text2: #8ba4bd;
+  --text3: #5a7390;
+  --font-mono: 'Space Mono', monospace;
+  --font-sans: 'Inter', sans-serif;
+  --radius-lg: 12px;
+  --shadow-panel: 0 4px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(46, 230, 255, 0.04);
+  --shadow-glow: 0 0 40px rgba(46, 230, 255, 0.06);
+  --low: #00ff9d;
+  --med: #ffa502;
+  --high: #ff4757;
+  --crit: #ff0066;
+  --info: #00d4ff;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse 120% 80% at 50% -20%, rgba(46, 230, 255, 0.09), transparent 50%),
+    radial-gradient(ellipse 80% 50% at 100% 50%, rgba(168, 85, 247, 0.05), transparent 45%),
+    radial-gradient(ellipse 60% 40% at 0% 80%, rgba(0, 255, 157, 0.04), transparent 40%);
+  color: var(--text);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+/* Scanline overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(46, 230, 255, 0.012) 2px, rgba(46, 230, 255, 0.012) 4px);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── HEADER ── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2.5rem;
+  height: 58px;
+  background: rgba(10, 16, 24, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25), 0 1px 0 rgba(46, 230, 255, 0.06);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.5px;
+  color: var(--text);
+}
+.logo-icon {
+  width: 32px;
+  height: 32px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.logo-icon svg { width: 32px; height: 32px; }
+.logo span {
+  background: linear-gradient(135deg, var(--accent), var(--accent5));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text3);
+}
+.status-dot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--low);
+  box-shadow: 0 0 8px var(--low);
+  animation: pulse 2s ease-in-out infinite;
+}
+.dot.warn { background: var(--med); box-shadow: 0 0 8px var(--med); }
+.dot.danger { background: var(--high); box-shadow: 0 0 8px var(--high); animation: pulse-fast 0.8s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+@keyframes pulse-fast { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.header-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+
+/* ── MAIN LAYOUT ── */
+.app {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: calc(100vh - 56px);
+  max-width: 1600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* força o fundo a cobrir tudo além do max-width */
+body { background: var(--bg); }
+.app-bg {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 56px;
+  left: 0;
+  width: 240px;
+  height: calc(100vh - 56px);
+  z-index: 0;
+  max-width: calc((100vw - 1600px) / 2 + 240px);
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  padding: 1.5rem 0;
+  position: sticky;
+  top: 56px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+  z-index: 1;
+}
+.sidebar-section {
+  margin-bottom: 1.5rem;
+}
+.sidebar-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: var(--text3);
+  padding: 0 1.25rem 0.6rem;
+  text-transform: uppercase;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 1.25rem;
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+  border-left: 2px solid transparent;
+  position: relative;
+  letter-spacing: 0.1px;
+}
+.nav-item:hover { color: var(--text); background: rgba(0,212,255,0.04); }
+.nav-item.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-dim);
+}
+.nav-item .nav-icon { font-size: 14px; width: 18px; text-align: center; }
+.nav-badge {
+  margin-left: auto;
+  background: var(--high);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-weight: 700;
+}
+.nav-badge.info { background: var(--accent); color: var(--bg); }
+.nav-badge.warn { background: var(--med); color: var(--bg); }
+
+/* ── MAIN CONTENT ── */
+.main {
+  padding: 1.75rem 2.5rem;
+  overflow-y: auto;
+  min-width: 0;
+  max-width: 1360px;
+}
+
+/* ── VIEWS ── */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ── SECTION HEADER ── */
+.section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.section-title {
+  font-family: var(--font-sans);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.2px;
+  line-height: 1.3;
+}
+.section-title span {
+  background: linear-gradient(90deg, var(--accent), var(--accent5));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.section-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  margin-top: 5px;
+  letter-spacing: 0.5px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  background: var(--bg3);
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.05); }
+.btn.primary {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.btn.primary:hover { background: #00b8d9; border-color: #00b8d9; }
+.btn.danger { border-color: var(--high); color: var(--high); }
+.btn.danger:hover { background: rgba(255,71,87,0.1); }
+
+/* ── STAT CARDS ── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+.stat-card {
+  background: var(--panel2);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.15rem 1.35rem;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s ease, box-shadow 0.2s;
+}
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  border-radius: 10px 10px 0 0;
+}
+.stat-card.c-blue::before { background: var(--accent); }
+.stat-card.c-green::before { background: var(--low); }
+.stat-card.c-red::before { background: var(--high); }
+.stat-card.c-amber::before { background: var(--med); }
+.stat-card.c-purple::before { background: var(--accent5); }
+.stat-card:hover { border-color: var(--border2); }
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+}
+.stat-value {
+  font-family: var(--font-sans);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+  margin-bottom: 5px;
+  letter-spacing: -0.3px;
+}
+.stat-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+}
+.stat-sub.up { color: var(--low); }
+.stat-sub.down { color: var(--high); }
+
+/* ── PANELS ── */
+.panel {
+  background: var(--panel2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-panel);
+}
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0,0,0,0.2);
+}
+.panel-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text2);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel-title .dot { width: 6px; height: 6px; }
+.panel-body { padding: 1.25rem; }
+
+/* ── INPUT GROUP ── */
+.input-group {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+.input-wrap {
+  flex: 1;
+  position: relative;
+}
+.input-wrap input, .input-wrap textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.input-wrap input:focus, .input-wrap textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,255,0.08); }
+.input-wrap input::placeholder, .input-wrap textarea::placeholder { color: var(--text3); }
+.input-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+select {
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+}
+select:focus { border-color: var(--accent); }
+
+/* ── RESULT CARD ── */
+.result-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.result-block {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+}
+.result-block.full { grid-column: 1 / -1; }
+.result-key {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 5px;
+}
+.result-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  word-break: break-all;
+}
+.result-val.accent { color: var(--accent); }
+.result-val.danger { color: var(--high); }
+.result-val.warn { color: var(--med); }
+.result-val.safe { color: var(--low); }
+
+/* ── BADGE / TAG ── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.badge.low { background: rgba(0,255,157,0.12); color: var(--low); border: 1px solid rgba(0,255,157,0.25); }
+.badge.med { background: rgba(255,165,2,0.12); color: var(--med); border: 1px solid rgba(255,165,2,0.25); }
+.badge.high { background: rgba(255,71,87,0.12); color: var(--high); border: 1px solid rgba(255,71,87,0.25); }
+.badge.crit { background: rgba(255,0,102,0.15); color: var(--crit); border: 1px solid rgba(255,0,102,0.35); }
+.badge.info { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.2); }
+.badge.purple { background: rgba(168,85,247,0.12); color: var(--accent5); border: 1px solid rgba(168,85,247,0.25); }
+.badge.neutral { background: rgba(122,155,181,0.1); color: var(--text2); border: 1px solid var(--border); }
+
+/* ── TABLE ── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  table-layout: auto;
+}
+.data-table th {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  padding: 9px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0,0,0,0.2);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid rgba(30,45,61,0.5);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text2);
+  vertical-align: middle;
+  line-height: 1.4;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: rgba(0,212,255,0.03); color: var(--text); }
+.data-table .td-main { color: var(--text); }
+
+/* ── LOADING ── */
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+}
+.loading-bar {
+  width: 120px;
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.loading-bar::after {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--accent);
+  animation: loading 1.2s ease-in-out infinite;
+}
+@keyframes loading {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+.hidden { display: none !important; }
+
+/* ── THREAT SCORE ── */
+.threat-score {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.score-ring {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+}
+.score-ring svg { transform: rotate(-90deg); }
+.score-ring .score-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 800;
+}
+.score-ring .score-lbl {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* ── BREACH LIST ── */
+.breach-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(30,45,61,0.5);
+}
+.breach-item:last-child { border-bottom: none; }
+.breach-logo {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.breach-info { flex: 1; }
+.breach-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.breach-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.breach-types { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+
+/* ── TICKET ── */
+.ticket-form { display: grid; gap: 12px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-row.form-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 720px) {
+  .form-row.form-row-3 { grid-template-columns: 1fr; }
+}
+.ticket-preview {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.8;
+  min-height: 200px;
+  white-space: pre-wrap;
+}
+.ticket-preview .t-key { color: var(--accent); }
+.ticket-preview .t-val { color: var(--text); }
+.ticket-preview .t-warn { color: var(--high); }
+.ticket-preview .t-ok { color: var(--low); }
+
+/* ── FEED ── */
+.feed-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(30,45,61,0.5);
+  font-size: 12px;
+}
+.feed-item:last-child { border-bottom: none; }
+.feed-time {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  white-space: nowrap;
+  min-width: 50px;
+}
+.feed-icon { font-size: 13px; width: 18px; text-align: center; flex-shrink: 0; }
+.feed-msg { color: var(--text2); line-height: 1.4; font-family: var(--font-mono); font-size: 11px; }
+.feed-msg strong { color: var(--text); }
+
+/* ── MINI MAP GRID ── */
+.ioc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(30,45,61,0.4);
+  font-size: 12px;
+}
+.ioc-row:last-child { border-bottom: none; }
+.ioc-indicator {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ioc-type {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  min-width: 60px;
+  text-transform: uppercase;
+}
+.ioc-val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  flex: 1;
+}
+.ioc-tags { display: flex; gap: 4px; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ── ALERTS ── */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.alert.info { background: rgba(0,212,255,0.06); border-color: rgba(0,212,255,0.2); }
+.alert.warn { background: rgba(255,165,2,0.06); border-color: rgba(255,165,2,0.2); }
+.alert.danger { background: rgba(255,71,87,0.07); border-color: rgba(255,71,87,0.25); }
+.alert-icon { font-size: 14px; flex-shrink: 0; }
+.alert-body { flex: 1; }
+.alert-title { font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.alert-msg { font-family: var(--font-mono); font-size: 11px; color: var(--text2); line-height: 1.5; }
+
+/* ── PROGRESS ── */
+.progress-bar {
+  height: 4px;
+  background: var(--bg);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+
+/* ── TABS ── */
+.tab-group { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 1.25rem; }
+.tab-btn {
+  padding: 8px 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text3);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.tab-btn:hover { color: var(--text2); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ── TWO-COL / THREE-COL ── */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+.three-col {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.5rem;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1280px) {
+  .three-col { grid-template-columns: 1fr; }
+}
+@media (max-width: 1100px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .two-col { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .main { padding: 1rem 1.25rem; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .section-title { font-size: 18px; }
+}
+
+/* ── RISK METER ── */
+.risk-meter {
+  display: flex;
+  gap: 3px;
+  margin: 8px 0;
+}
+.risk-seg {
+  height: 8px;
+  flex: 1;
+  border-radius: 2px;
+  background: var(--border);
+  transition: background 0.3s;
+}
+.risk-seg.active.low { background: var(--low); box-shadow: 0 0 6px var(--low); }
+.risk-seg.active.med { background: var(--med); box-shadow: 0 0 6px var(--med); }
+.risk-seg.active.high { background: var(--high); box-shadow: 0 0 6px var(--high); }
+.risk-seg.active.crit { background: var(--crit); box-shadow: 0 0 6px var(--crit); }
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align: center;
+  padding: 3rem 2rem;
+  color: var(--text3);
+}
+.empty-state .empty-icon { font-size: 36px; margin-bottom: 1rem; opacity: 0.4; }
+.empty-state p { font-family: var(--font-mono); font-size: 12px; line-height: 1.6; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1200px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .two-col, .three-col { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .main { padding: 1rem; }
+}
+
+/* ── TOOLTIP ── */
+[data-tooltip] { position: relative; cursor: help; }
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: 110%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg4);
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+  z-index: 999;
+}
+[data-tooltip]:hover::after { opacity: 1; }
+
+/* ── AI BLOCK ── */
+.ai-response {
+  background: linear-gradient(135deg, rgba(168,85,247,0.05), rgba(0,212,255,0.05));
+  border: 1px solid rgba(168,85,247,0.2);
+  border-radius: 10px;
+  padding: 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+.ai-response .ai-label {
+  font-size: 10px;
+  color: var(--accent5);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ai-response .ai-label::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent5);
+  box-shadow: 0 0 8px var(--accent5);
+  animation: pulse 2s infinite;
+}
+
+/* ── CURSOR BLINK ── */
+.blink::after {
+  content: '▌';
+  animation: blink 1s step-end infinite;
+  color: var(--accent);
+  font-size: 12px;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ── LARGE SCREEN CENTERING ── */
+@media (min-width: 1640px) {
+  header { padding: 0 calc((100vw - 1600px) / 2 + 2.5rem); }
+  .app {
+    margin: 0 auto;
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  body { background: #050810; }
+}
+
+/* ── PANEL BODY CONFORTÁVEL ── */
+.panel-body { padding: 1.25rem 1.5rem; }
+
+/* ── RESULT BLOCK legível ── */
+.result-val {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text);
+  word-break: break-all;
+  line-height: 1.5;
+}
+
+/* ── AI RESPONSE MAIS LEGÍVEL ── */
+.ai-response {
+  background: linear-gradient(135deg, rgba(168,85,247,0.05), rgba(0,212,255,0.05));
+  border: 1px solid rgba(168,85,247,0.18);
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 2;
+  white-space: pre-wrap;
+}
+
+/* ── BREACH NAME FONT ── */
+.breach-name {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+
+/* ── LOGO SIZE FINE TUNE ── */
+.logo {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0px;
+}
+
+/* ── PANEL HEADER REFINADO ── */
+.panel-header {
+  padding: 0.8rem 1.5rem;
+}
+.panel-title {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+
+/* ── API / Modal ── */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+  z-index: 10000; display: flex; align-items: center; justify-content: center;
+  padding: 1rem;
+}
+.modal-backdrop.hidden { display: none !important; }
+.modal-card {
+  background: var(--panel); border: 1px solid var(--border2);
+  border-radius: 12px; max-width: 420px; width: 100%; padding: 1.5rem;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+}
+.modal-card h3 { font-size: 15px; margin-bottom: 0.5rem; color: var(--text); }
+.modal-card p { font-size: 12px; color: var(--text3); line-height: 1.5; margin-bottom: 1rem; }
+.modal-card .input-wrap input { font-size: 12px; }
+
+/* ── Clientes / Eventos ── */
+.clients-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  margin-bottom: 1rem;
+}
+.client-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--border2); background: var(--bg3);
+  font-family: var(--font-mono); font-size: 11px; color: var(--text2);
+}
+.client-pill strong { color: var(--accent); font-weight: 700; }
+.client-add-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 0.75rem; }
+.handoff-preview {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 1rem 1.25rem;
+  font-family: var(--font-mono); font-size: 11px; line-height: 1.7;
+  color: var(--text2); white-space: pre-wrap; max-height: 320px; overflow-y: auto;
+}
+.stat-card { transition: transform 0.2s ease, box-shadow 0.2s; }
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow), 0 8px 32px rgba(0,0,0,0.3); }
+.dash-empty, .mini-empty {
+  text-align: center;
+  padding: 2rem 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text3);
+  line-height: 1.65;
+}
+.mini-empty { padding: 1.75rem 1rem; font-size: 11px; }
+.section-header .btn.subtle { opacity: 0.85; }
+.view-subgrid {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) 1fr;
+  gap: 1.5rem; align-items: start;
+}
+@media (max-width: 1000px) {
+  .view-subgrid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="16" cy="16" r="14" stroke="#00d4ff" stroke-width="1.5" stroke-dasharray="4 2"/>
+          <circle cx="16" cy="16" r="8" stroke="#00d4ff" stroke-width="1" opacity="0.5"/>
+          <circle cx="16" cy="16" r="3" fill="#00d4ff"/>
+          <line x1="16" y1="2" x2="16" y2="8" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="16" y1="24" x2="16" y2="30" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="2" y1="16" x2="8" y2="16" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="24" y1="16" x2="30" y2="16" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      Phantom<span>SOC</span>
+    </div>
+    <div class="header-status">
+      <div class="status-dot"><div class="dot"></div> SISTEMAS ONLINE</div>
+      <div class="status-dot"><div class="dot warn"></div> <span id="alert-count">0</span> EM ABERTO</div>
+      <div class="status-dot"><div class="dot" id="dot-feeds"></div> LOCAL</div>
+      <div class="header-time" id="clock">00:00:00</div>
+      <button type="button" class="btn" style="font-size:10px;padding:5px 10px" onclick="openApiModal()" title="Configurar chaves de API">⚙ APIs</button>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Painel</div>
+      <div class="nav-item active" data-view="dashboard" onclick="switchView('dashboard', this)">
+        <span class="nav-icon">⬡</span> Dashboard
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Investigação OSINT</div>
+      <div class="nav-item" data-view="ip-lookup" onclick="switchView('ip-lookup', this)">
+        <span class="nav-icon">◉</span> IP / Domínio
+      </div>
+      <div class="nav-item" data-view="email-breach" onclick="switchView('email-breach', this)">
+        <span class="nav-icon">◈</span> Email / Breach
+      </div>
+      <div class="nav-item" data-view="user-recon" onclick="switchView('user-recon', this)">
+        <span class="nav-icon">◎</span> Recon de Usuário
+      </div>
+      <div class="nav-item" data-view="ioc-search" onclick="switchView('ioc-search', this)">
+        <span class="nav-icon">◇</span> Busca de IoC
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">SOC Operacional</div>
+      <div class="nav-item" data-view="tickets" onclick="switchView('tickets', this)">
+        <span class="nav-icon">▣</span> Eventos
+        <span class="nav-badge warn" id="nav-badge-events">0</span>
+      </div>
+      <div class="nav-item" data-view="enrich" onclick="switchView('enrich', this)">
+        <span class="nav-icon">▤</span> Enriquecer Alerta
+      </div>
+      <div class="nav-item" data-view="ai-analyst" onclick="switchView('ai-analyst', this)">
+        <span class="nav-icon">✦</span> IA Analista
+        <span class="nav-badge info">AI</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Feeds & Relatórios</div>
+      <div class="nav-item" data-view="feeds" onclick="switchView('feeds', this)">
+        <span class="nav-icon">◫</span> Threat Feeds
+      </div>
+      <div class="nav-item" data-view="reports" onclick="switchView('reports', this)">
+        <span class="nav-icon">▦</span> Relatórios
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ══════════════ DASHBOARD ══════════════ -->
+    <div id="view-dashboard" class="view active">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Central de <span>Operações</span></div>
+          <div class="section-sub">// PHANTOMSOC v1.0 — INTELLIGENCE PLATFORM</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" onclick="refreshDashboard()">↻ Atualizar</button>
+          <button class="btn primary" onclick="switchView('enrich')">+ Novo Alerta</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card c-red">
+          <div class="stat-label">Eventos CRIT abertos</div>
+          <div class="stat-value" id="s-critical">0</div>
+          <div class="stat-sub" id="s-critical-sub">Prioridade crítica · não encerrados</div>
+        </div>
+        <div class="stat-card c-amber">
+          <div class="stat-label">APIs Configuradas</div>
+          <div class="stat-value" id="s-blocked">0</div>
+          <div class="stat-sub" id="s-blocked-sub">de 5 integrações disponíveis</div>
+        </div>
+        <div class="stat-card c-blue">
+          <div class="stat-label">Chamados em aberto</div>
+          <div class="stat-value" id="s-tickets">0</div>
+          <div class="stat-sub" id="s-tickets-sub">Aberto + em análise</div>
+        </div>
+        <div class="stat-card c-green">
+          <div class="stat-label">Consultas OSINT</div>
+          <div class="stat-value" id="s-queries">0</div>
+          <div class="stat-sub" id="s-queries-sub">Acumulado nesta instalação</div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:1.5rem">
+        <div class="panel-header">
+          <div class="panel-title"><div class="dot"></div> Volume de eventos — hoje</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3)" id="chart-date-label"></span>
+            <div style="display:flex;gap:4px">
+              <button id="chart-btn-col" class="btn primary" style="font-size:10px;padding:3px 10px" onclick="setChartType('column')">▋ Coluna</button>
+              <button id="chart-btn-pie" class="btn" style="font-size:10px;padding:3px 10px" onclick="setChartType('pie')">◕ Pizza</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel-body" style="padding:1rem 1.25rem">
+          <div id="volume-chart-wrap">
+            <canvas id="volume-canvas" style="display:block;max-height:220px"></canvas>
+            <div id="volume-legend" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;font-family:var(--font-mono);font-size:10px"></div>
+            <div id="volume-empty" style="font-family:var(--font-mono);font-size:11px;color:var(--text3);padding:8px 0;display:none">Nenhum evento registrado hoje.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><div class="dot danger"></div> Alertas Recentes</div>
+            <button class="btn" style="font-size:10px;padding:4px 10px" onclick="switchView('tickets')">Ver todos</button>
+          </div>
+          <div class="panel-body" style="padding:0">
+            <table class="data-table">
+              <thead><tr>
+                <th>Hora</th><th>Evento</th><th>Cliente</th><th>Prio.</th><th>Status</th>
+              </tr></thead>
+              <tbody id="dash-alerts"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:1.5rem">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title"><div class="dot"></div> IoCs Monitorados</div>
+            </div>
+            <div class="panel-body" style="padding: 0.75rem 1.25rem" id="dash-iocs-wrap">
+              <div class="mini-empty" id="dash-iocs-empty">Nenhum IoC agregado ao painel.<br>Use <strong style="color:var(--accent)">Busca de IoC</strong> ou registre eventos com indicadores.</div>
+              <div id="dash-iocs-list" style="display:none"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title"><div class="dot warn"></div> Feed de Eventos</div>
+            </div>
+            <div class="panel-body" style="padding: 0.75rem 1.25rem; min-height:120px" id="feed-log">
+              <div class="mini-empty" id="feed-empty-hint" style="padding:1.25rem">O feed lista apenas ações desta sessão (chamados salvos, etc.).</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ IP LOOKUP ══════════════ -->
+    <div id="view-ip-lookup" class="view">
+      <div class="section-header">
+        <div>
+          <div class="section-title">IP / <span>Domínio</span> Lookup</div>
+          <div class="section-sub">// GEOLOCALIZAÇÃO · REPUTAÇÃO · WHOIS · DNS · SHODAN</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><div class="dot"></div> Consulta</div></div>
+        <div class="panel-body">
+          <div class="input-group">
+            <div class="input-wrap" style="flex:2">
+              <div class="input-label">IP Address ou Domínio</div>
+              <input type="text" id="ip-input" placeholder="ex: 8.8.8.8 | evil.com | 192.168.1.1" />
+            </div>
+            <div style="display:flex;flex-direction:column;justify-content:flex-end">
+              <button class="btn primary" onclick="runIPLookup()">◉ Investigar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ip-loading" class="panel hidden">
+        <div class="loading"><div class="loading-bar"></div> Consultando fontes OSINT...</div>
+      </div>
+
+      <div id="ip-results" class="hidden">
+        <div class="three-col">
+          <div>
+            <div class="panel" style="margin-bottom:1.5rem">
+              <div class="panel-header"><div class="panel-title"><div class="dot"></div> Informações Gerais</div></div>
+              <div class="panel-body">
+                <div class="result-grid">
+                  <div class="result-block"><div class="result-key">IP / Host</div><div class="result-val accent" id="r-ip">—</div></div>
+                  <div class="result-block"><div class="result-key">Tipo</div><div class="result-val" id="r-type">—</div></div>
+                  <div class="result-block"><div class="result-key">País</div><div class="result-val" id="r-country">—</div></div>
+                  <div class="result-block"><div class="result-key">Cidade</div><div class="result-val" id="r-city">—</div></div>
+                  <div class="result-block"><div class="result-key">ASN / Org</div><div class="result-val" id="r-asn">—</div></div>
+                  <div class="result-block"><div class="result-key">ISP</div><div class="result-val" id="r-isp">—</div></div>
+                  <div class="result-block full"><div class="result-key">Reverse DNS</div><div class="result-val" id="r-rdns">—</div></div>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><div class="panel-title"><div class="dot"></div> Classificações</div></div>
+              <div class="panel-body">
+                <div style="margin-bottom:12px">
+                  <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-bottom:6px">
+                    <span>VPN / Proxy</span><span id="r-vpn">—</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-bottom:6px">
+                    <span>Tor Exit Node</span><span id="r-tor">—</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-bottom:6px">
+                    <span>Datacenter / Hosting</span><span id="r-dc">—</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:var(--text3)">
+                    <span>Abuso Reportado</span><span id="r-abuse">—</span>
+                  </div>
+                </div>
+                <div style="margin-top:1rem">
+                  <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">Nível de Risco</div>
+                  <div class="risk-meter" id="r-riskmeter">
+                    <div class="risk-seg"></div><div class="risk-seg"></div><div class="risk-seg"></div>
+                    <div class="risk-seg"></div><div class="risk-seg"></div><div class="risk-seg"></div>
+                    <div class="risk-seg"></div><div class="risk-seg"></div><div class="risk-seg"></div><div class="risk-seg"></div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:9px;color:var(--text3);margin-top:4px">
+                    <span>BAIXO</span><span>MÉDIO</span><span>ALTO</span><span>CRÍTICO</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="panel" style="margin-bottom:1.5rem">
+              <div class="panel-header"><div class="panel-title"><div class="dot"></div> Threat Score</div></div>
+              <div class="panel-body">
+                <div class="threat-score">
+                  <div class="score-ring">
+                    <svg viewBox="0 0 80 80" width="80" height="80">
+                      <circle cx="40" cy="40" r="34" fill="none" stroke="var(--border)" stroke-width="6"/>
+                      <circle id="score-arc" cx="40" cy="40" r="34" fill="none" stroke="var(--high)" stroke-width="6"
+                        stroke-dasharray="213.6" stroke-dashoffset="213.6" stroke-linecap="round" style="transition:stroke-dashoffset 1s ease"/>
+                    </svg>
+                    <div class="score-num"><span id="score-num" style="color:var(--high)">0</span><span class="score-lbl">Score</span></div>
+                  </div>
+                  <div style="flex:1">
+                    <div id="score-verdict" style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:8px">—</div>
+                    <div id="score-tags" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="panel" style="margin-bottom:1.5rem">
+              <div class="panel-header"><div class="panel-title"><div class="dot"></div> Portas Abertas</div></div>
+              <div class="panel-body" style="padding:0">
+                <table class="data-table" id="ports-table">
+                  <thead><tr><th>Porta</th><th>Protocolo</th><th>Serviço</th><th>Estado</th></tr></thead>
+                  <tbody id="ports-body">
+                    <tr><td colspan="4" style="text-align:center;color:var(--text3);padding:1.5rem;font-family:var(--font-mono);font-size:11px">Execute uma consulta</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><div class="panel-title"><div class="dot"></div> Blacklists</div></div>
+              <div class="panel-body" id="blacklist-panel" style="padding:0.75rem 1.25rem">
+                <div style="text-align:center;padding:1rem;font-family:var(--font-mono);font-size:11px;color:var(--text3)">Execute uma consulta</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title"><div class="dot"></div> Análise IA — Resumo do Alerta</div></div>
+          <div class="panel-body">
+            <div class="ai-response" id="ip-ai-summary">
+              <div class="ai-label">PhantomSOC AI Analyst</div>
+              <span id="ip-ai-text"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ EMAIL / BREACH ══════════════ -->
+    <div id="view-email-breach" class="view">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Email / <span>Breach</span> Intelligence</div>
+          <div class="section-sub">// HAVEIBEENPWNED · LEAK DATABASES · CREDENTIAL EXPOSURE</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><div class="dot"></div> Verificação de Vazamento</div></div>
+        <div class="panel-body">
+          <div class="input-group">
+            <div class="input-wrap" style="flex:2">
+              <div class="input-label">Email do Usuário</div>
+              <input type="email" id="email-input" placeholder="usuario@empresa.com.br" />
+            </div>
+            <div style="display:flex;flex-direction:column;justify-content:flex-end">
+              <button class="btn primary" onclick="runEmailBreach()">◈ Verificar Breach</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="email-loading" class="panel hidden">
+        <div class="loading"><div class="loading-bar"></div> Consultando bases de vazamento...</div>
+      </div>
+
+      <div id="email-results" class="hidden">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title"><div class="dot danger"></div> Resumo de Exposição</div></div>
+            <div class="panel-body">
+              <div class="result-grid" style="margin-bottom:1rem">
+                <div class="result-block"><div class="result-key">Email analisado</div><div class="result-val accent" id="b-email">—</div></div>
+                <div class="result-block"><div class="result-key">Breaches encontrados</div><div class="result-val danger" id="b-count">—</div></div>
+                <div class="result-block"><div class="result-key">Mais recente</div><div class="result-val warn" id="b-recent">—</div></div>
+                <div class="result-block"><div class="result-key">Pastes expostos</div><div class="result-val" id="b-pastes">—</div></div>
+                <div class="result-block full"><div class="result-key">Risco Total</div><div id="b-risk" style="margin-top:4px"></div></div>
+              </div>
+              <div id="breach-alerts"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title"><div class="dot"></div> Tipos de Dados Expostos</div></div>
+            <div class="panel-body">
+              <div id="b-datatypes" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1rem"></div>
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Linha do Tempo</div>
+              <div id="b-timeline"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title"><div class="dot danger"></div> Breaches Detalhados</div></div>
+          <div class="panel-body" style="padding: 0.75rem 1.25rem" id="breach-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title"><div class="dot"></div> Recomendações IA</div></div>
+          <div class="panel-body">
+            <div class="ai-response">
+              <div class="ai-label">PhantomSOC AI Analyst</div>
+              <span id="breach-ai-text"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ USER RECON ══════════════ -->
+    <div id="view-user-recon" class="view">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Recon de <span>Usuário</span></div>
+          <div class="section-sub">// USERNAME · REDES SOCIAIS · FOOTPRINT DIGITAL · BREACH</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><div class="dot"></div> Busca de Perfil</div></div>
+        <div class="panel-body">
+          <div class="input-group" style="align-items:flex-end">
+            <div class="input-wrap" style="flex:2">
+              <div class="input-label">Username ou Nome Completo</div>
+              <input type="text" id="user-input" placeholder="ex: joao.silva | jsilva2024" />
+            </div>
+            <div class="input-wrap" style="flex:2">
+              <div class="input-label">Email associado <span style="color:var(--text3)">(opcional — para breach check via HIBP)</span></div>
+              <input type="email" id="user-email-input" placeholder="usuario@email.com" />
+            </div>
+            <div style="display:flex;flex-direction:column;justify-content:flex-end">
+              <button class="btn primary" onclick="runUserRecon()">◎ Iniciar Recon</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="user-loading" class="panel hidden">
+        <div class="loading"><div class="loading-bar"></div> Mapeando footprint digital...</div>
+      </div>
+      <div id="user-results" class="hidden">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title"><div class="dot"></div> Plataformas — Verificação Manual</div></div>
+            <div class="panel-body" style="padding:0">
+              <table class="data-table" id="user-platforms">
+                <thead><tr><th>Plataforma</th><th>Username</th><th>Link Direto</th><th>Ação</th></tr></thead>
+                <tbody id="user-plat-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title"><div class="dot"></div> Perfil Consolidado</div></div>
+            <div class="panel-body">
+              <div id="user-profile"></div>
+              <div class="ai-response" style="margin-top:1rem">
+                <div class="ai-label">PhantomSOC AI Analyst</div>
+                <span id="user-ai-text"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="user-breach-panel" class="panel hidden" style="margin-top:1.5rem">
+          <div class="panel-header"><div class="panel-title"><div class="dot danger"></div> Breach Intelligence — HaveIBeenPwned</div></div>
+          <div class="panel-body">
+            <div id="user-breach-content"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ IoC SEARCH ══════════════ -->
+    <div id="view-ioc-search" class="view">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Busca de <span>IoC</span></div>
+          <div class="section-sub">// IP · HASH · DOMÍNIO · URL · EMAIL · CVE</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><div class="dot"></div> Busca Multi-Fonte</div></div>
+        <div class="panel-body">
+          <div class="input-group">
+            <div class="input-wrap">
+              <div class="input-label">Indicador de Compromisso</div>
+              <input type="text" id="ioc-input" placeholder="IP, hash MD5/SHA, domínio, URL, email, CVE-XXXX-XXXX" />
+            </div>
+            <div style="display:flex;flex-direction:column;justify-content:flex-end">
+              <button class="btn primary" onclick="runIOCSearch()">◇ Buscar IoC</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" id="ioc-recent-tags">
+            <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">Recentes:</span>
+          </div>
+        </div>
+      </div>
+      <div id="ioc-loading" class="panel hidden">
+        <div class="loading"><div class="loading-bar"></div> Consultando VirusTotal · Shodan · AbuseIPDB · AlienVault...</div>
+      </div>
+      <div id="ioc-results" class="hidden">
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title"><div class="dot"></div> Resultado da Busca</div></div>
+          <div class="panel-body" id="ioc-result-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ EVENTOS + CLIENTES ══════════════ -->
+    <div id="view-tickets" class="view">
+      <div class="section-header">
+        <div>
+          <div class="section-title"><span>Eventos</span> SOC</div>
+          <div class="section-sub">// Enriqueça o alerta → registre chamado formal · Cliente · Passagem de turno</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn subtle" onclick="generateHandoff()">◈ Gerar passagem de turno</button>
+          <button class="btn danger" onclick="clearAllEvents()">✕ Limpar todos</button>
+          <button class="btn primary" onclick="openNewTicket()">+ Novo evento</button>
+        </div>
+      </div>
+      <div class="view-subgrid">
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-header">
+            <div class="panel-title"><div class="dot"></div> Clientes</div>
+          </div>
+          <div class="panel-body">
+            <p style="font-family:var(--font-mono);font-size:11px;color:var(--text3);line-height:1.5;margin-bottom:0.75rem">Cadastre clientes para filtrar eventos e montar o resumo por cliente no fim do turno.</p>
+            <div class="input-wrap" style="margin-bottom:8px">
+              <div class="input-label">Nome do cliente</div>
+              <input type="text" id="new-client-name" placeholder="ex: Acme Corp · Holding XYZ" />
+            </div>
+            <button class="btn primary" style="width:100%;justify-content:center" onclick="addClient()">+ Adicionar cliente</button>
+            <div id="client-list" style="margin-top:1rem;display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto"></div>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title"><div class="dot warn"></div> Fila de eventos &amp; chamados</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <select id="ticket-filter-client" onchange="filterTickets()" style="font-size:10px;padding:5px 10px;max-width:140px">
+                  <option value="">Todos os clientes</option>
+                </select>
+                <select id="ticket-filter" onchange="filterTickets()" style="font-size:10px;padding:5px 10px">
+                  <option value="">Todas prioridades</option>
+                  <option value="CRIT">Crítico</option>
+                  <option value="HIGH">Alto</option>
+                  <option value="MED">Médio</option>
+                  <option value="LOW">Baixo</option>
+                </select>
+              </div>
+            </div>
+            <div class="panel-body" style="padding:0">
+              <table class="data-table">
+                <thead><tr>
+                  <th>Cliente</th><th>Título</th><th>Prio.</th><th>Status</th><th>Data</th><th>Ações</th>
+                </tr></thead>
+                <tbody id="ticket-body"></tbody>
+              </table>
+              <div id="ticket-empty" class="empty-state" style="padding:2rem;display:none">
+                <div class="empty-icon">▣</div>
+                <p>Nenhum evento neste filtro.<br>Use <strong style="color:var(--accent)">Enriquecer Alerta</strong> e salve como chamado para criar o primeiro registro.</p>
+              </div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:1.5rem">
+            <div class="panel-header">
+              <div class="panel-title"><div class="dot"></div> Passagem de turno (preview)</div>
+              <button class="btn" style="font-size:10px;padding:4px 10px" onclick="copyHandoff()">Copiar texto</button>
+            </div>
+            <div class="panel-body">
+              <div class="handoff-preview" id="handoff-preview">Gere o resumo com o botão “Gerar passagem de turno” ou ao salvar um chamado o feed é atualizado automaticamente.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ ENRICH ══════════════ -->
+    <div id="view-enrich" class="view">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Enriquecimento de <span>Alerta</span></div>
+          <div class="section-sub">// ANÁLISE AUTOMÁTICA COM OSINT · COM OU SEM IA</div>
+        </div>
+        <button class="btn" onclick="clearEnrich()">✕ Limpar</button>
+      </div>
+      <div class="two-col">
+        <div>
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title"><div class="dot"></div> Dados do Incidente</div></div>
+            <div class="panel-body">
+              <div class="ticket-form">
+                <div>
+                  <div class="input-label">Cliente</div>
+                  <select id="enr-client" style="width:100%">
+                    <option value="">— Selecione ou cadastre em Eventos —</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="input-label">Título do evento / incidente</div>
+                  <div class="input-wrap"><input type="text" id="enr-title" placeholder="ex: Login suspeito de IP externo" /></div>
+                </div>
+                <div class="form-row form-row-3">
+                  <div>
+                    <div class="input-label">Analista responsável</div>
+                    <div class="input-wrap"><input type="text" id="enr-assignee" placeholder="ex: seu usuário ou inicias" value="" /></div>
+                  </div>
+                  <div>
+                    <div class="input-label">Tipo de Incidente</div>
+                    <select id="enr-type" style="width:100%">
+                      <option>Phishing</option>
+                      <option>Brute Force</option>
+                      <option>Malware / Ransomware</option>
+                      <option>C2 / Botnet</option>
+                      <option>Exfiltração de Dados</option>
+                      <option>Insider Threat</option>
+                      <option>Reconhecimento</option>
+                      <option>DDoS</option>
+                      <option>Outro</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div class="input-label">Severidade Inicial</div>
+                    <select id="enr-sev" style="width:100%">
+                      <option>CRITICO</option>
+                      <option>ALTO</option>
+                      <option>MEDIO</option>
+                      <option>BAIXO</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <div class="input-label">IP(s) Envolvido(s)</div>
+                  <div class="input-wrap"><input type="text" id="enr-ips" placeholder="ex: 192.168.1.1, 45.33.32.156" /></div>
+                </div>
+                <div>
+                  <div class="input-label">Email(s) Envolvido(s)</div>
+                  <div class="input-wrap"><input type="text" id="enr-emails" placeholder="ex: usuario@empresa.com, atacante@evil.com" /></div>
+                </div>
+                <div>
+                  <div class="input-label">Domínio(s) / URL(s)</div>
+                  <div class="input-wrap"><input type="text" id="enr-domains" placeholder="ex: evil-login.tk, pastebin.com/xyz" /></div>
+                </div>
+                <div>
+                  <div class="input-label">Hash(es) de Arquivo</div>
+                  <div class="input-wrap"><input type="text" id="enr-hashes" placeholder="ex: d41d8cd98f00b204e9800998ecf8427e" /></div>
+                </div>
+                <div>
+                  <div class="input-label">Descrição / Contexto Adicional</div>
+                  <div class="input-wrap"><textarea id="enr-desc" rows="3" placeholder="Descreva o que foi observado, logs relevantes, contexto do usuário..."></textarea></div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:4px">
+                  <button class="btn" style="flex:1;justify-content:center;padding:10px" onclick="runEnrichment(false)">
+                    ◈ Enriquecer com OSINT
+                  </button>
+                  <button class="btn primary" style="flex:1;justify-content:center;padding:10px" onclick="runEnrichment(true)">
+                    ▤ Enriquecer com IA
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div id="enrich-loading" class="panel hidden">
+            <div class="loading" style="flex-direction:column;gap:16px;padding:2rem">
+              <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent)">Executando análise OSINT...</div>
+              <div class="loading-bar" style="width:100%"></div>
+              <div id="enrich-steps" style="font-family:var(--font-mono);font-size:10px;color:var(--text3)"></div>
+            </div>
+          </div>
+          <div id="enrich-results" class="hidden">
+            <div class="panel">
+              <div class="panel-header"><div class="panel-title"><div class="dot"></div> Relatório Gerado</div></div>
+              <div class="panel-body">
+                <div class="ticket-preview" id="enrich-report"></div>
+              </div>
+            </div>
+            <div class="panel" style="margin-top:1.5rem">
+              <div class="panel-header"><div class="panel-title"><div class="dot"></div> <span id="enrich-ai-panel-title">Análise do Incidente</span></div></div>
+              <div class="panel-body">
+                <div class="ai-response">
+                  <div class="ai-label" id="enrich-ai-label">PhantomSOC AI Analyst</div>
+                  <span id="enrich-ai-text" class="blink"></span>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:1rem">
+              <button class="btn primary" style="flex:1;justify-content:center" onclick="saveTicket()">▣ Salvar como chamado (SOC)</button>
+              <button class="btn" onclick="copyReport()">⎘ Copiar Relatório</button>
+            </div>
+          </div>
+          <div id="enrich-placeholder" class="panel">
+            <div class="empty-state">
+              <div class="empty-icon">◈</div>
+              <p>Preencha os dados do incidente ao lado e clique em<br><strong style="color:var(--text2)">◈ Enriquecer com OSINT</strong> para relatório sem IA<br>ou <strong style="color:var(--accent)">▤ Enriquecer com IA</strong> para análise completa.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ AI ANALYST ══════════════ -->
+    <div id="view-ai-analyst" class="view">
+      <div class="section-header">
+        <div>
+          <div class="section-title">IA <span>Analista</span> SOC</div>
+          <div class="section-sub">// ANÁLISE LIVRE · PLAYBOOKS · CORRELAÇÃO</div>
+        </div>
+        <button class="btn" onclick="clearAIChat()">✕ Limpar chat</button>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title"><div class="dot"></div> Chat com IA</div></div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:12px">
+            <div id="ai-chat-log" style="min-height:300px;max-height:500px;overflow-y:auto;display:flex;flex-direction:column;gap:12px">
+              <div class="ai-response">
+                <div class="ai-label">PhantomSOC AI Analyst</div>
+                Olá, analista. Estou pronto para auxiliar com investigações SOC.<br><br>
+                Posso ajudar com:<br>
+                — Análise de logs e eventos suspeitos<br>
+                — Correlação de IoCs e TTPs (MITRE ATT&CK)<br>
+                — Playbooks de resposta a incidentes<br>
+                — Interpretação de alertas de SIEM<br>
+                — Recomendações de contenção e remediação<br><br>
+                O que você precisa investigar hoje?
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <div class="input-wrap" style="flex:1">
+                <textarea id="ai-chat-input" rows="2" placeholder="Analise este log, correlacione estes IoCs, gere um playbook para..." style="resize:none"></textarea>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <button class="btn primary" style="height:100%;min-width:60px;justify-content:center" onclick="sendAIChat()">◈ Enviar</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn" style="font-size:10px" onclick="aiQuick('Gere um playbook para resposta a ransomware')">Playbook Ransomware</button>
+              <button class="btn" style="font-size:10px" onclick="aiQuick('Quais TTPs MITRE estão associados a brute force SSH?')">TTPs Brute Force</button>
+              <button class="btn" style="font-size:10px" onclick="aiQuick('Como investigar um alerta de exfiltração de dados?')">Exfiltração</button>
+              <button class="btn" style="font-size:10px" onclick="aiQuick('Checklist para análise de phishing')">Checklist Phishing</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="panel" style="margin-bottom:1.5rem">
+            <div class="panel-header"><div class="panel-title"><div class="dot"></div> MITRE ATT&amp;CK</div></div>
+            <div class="panel-body mini-empty">
+              Correlações TTP aparecem nas respostas da IA ou nas suas anotações.<br>Não há ingestão MITRE automática nesta versão local.
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title"><div class="dot"></div> Ações Rápidas</div></div>
+            <div class="panel-body" style="display:grid;gap:8px">
+              <button class="btn" style="justify-content:flex-start" onclick="switchView('ip-lookup')">◉ Investigar IP</button>
+              <button class="btn" style="justify-content:flex-start" onclick="switchView('email-breach')">◈ Verificar Breach de Email</button>
+              <button class="btn" style="justify-content:flex-start" onclick="switchView('enrich')">▤ Enriquecer Alerta</button>
+              <button class="btn" style="justify-content:flex-start" onclick="switchView('ioc-search')">◇ Buscar IoC</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ FEEDS ══════════════ -->
+    <div id="view-feeds" class="view">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Threat <span>Feeds</span></div>
+          <div class="section-sub">// FONTES DE INTELIGÊNCIA DE AMEAÇAS</div>
+        </div>
+        <button class="btn" onclick="refreshFeeds()">↻ Atualizar Feeds</button>
+      </div>
+      <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="stat-card c-green"><div class="stat-label">APIs OSINT ativas</div><div class="stat-value" id="feeds-api-count">0</div><div class="stat-sub" id="feeds-api-sub">Configure em ⚙ APIs</div></div>
+        <div class="stat-card c-blue"><div class="stat-label">Consultas realizadas</div><div class="stat-value" id="feeds-queries">0</div><div class="stat-sub">Acumulado nesta instalação</div></div>
+        <div class="stat-card c-amber"><div class="stat-label">Eventos registrados</div><div class="stat-value" id="feeds-events">0</div><div class="stat-sub">Base local de eventos SOC</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><div class="dot"></div> Integrações Disponíveis</div></div>
+        <div class="panel-body" style="padding:0">
+          <div class="dash-empty">Esta versão utiliza APIs externas sob demanda (VirusTotal, AbuseIPDB, Shodan, HIBP, ip-api.com).<br>Configure as chaves em <strong style="color:var(--accent)">⚙ APIs</strong> e use as ferramentas OSINT para consultas em tempo real.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ REPORTS ══════════════ -->
+    <div id="view-reports" class="view">
+      <div class="section-header">
+        <div>
+          <div class="section-title"><span>Relatórios</span> SOC</div>
+          <div class="section-sub">// DIÁRIO · SEMANAL · INCIDENTES</div>
+        </div>
+        <button class="btn primary" onclick="generateReport()">◈ Gerar com IA</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card c-red"><div class="stat-label">Total de eventos</div><div class="stat-value" id="rep-total">0</div><div class="stat-sub">Registros em Eventos</div></div>
+        <div class="stat-card c-amber"><div class="stat-label">Em análise</div><div class="stat-value" id="rep-analysis">0</div><div class="stat-sub">Eventos com status "Em análise"</div></div>
+        <div class="stat-card c-blue"><div class="stat-label">Encerrados</div><div class="stat-value" id="rep-closed">0</div><div class="stat-sub">Status “Fechado”</div></div>
+        <div class="stat-card c-green"><div class="stat-label">Taxa encerramento</div><div class="stat-value" id="rep-rate">—</div><div class="stat-sub">Sobre o total na base</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><div class="dot"></div> Histórico de Relatórios</div></div>
+        <div class="panel-body" style="padding:0">
+          <table class="data-table">
+            <thead><tr><th>Período</th><th>Tipo</th><th>Incidentes</th><th>Gerado por</th><th>Data</th><th>Ação</th></tr></thead>
+            <tbody id="reports-history-body">
+              <tr><td colspan="6" class="dash-empty" style="padding:2rem">Nenhum relatório salvo localmente. Use <strong style="color:var(--accent)">Gerar com IA</strong> para criar um texto executivo.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div id="gen-report-result" class="panel hidden">
+        <div class="panel-header"><div class="panel-title"><div class="dot"></div> Relatório Gerado</div></div>
+        <div class="panel-body">
+          <div class="ai-response">
+            <div class="ai-label">PhantomSOC AI Analyst — Relatório Executivo</div>
+            <span id="gen-report-text"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ══════════════ MODAL VER EVENTO ══════════════ -->
+<div id="event-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" onclick="if(event.target===this)closeEventDetail()">
+  <div class="modal-card" style="max-width:620px;max-height:90vh;overflow-y:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+      <h3 style="font-size:15px;color:var(--accent)">◉ Detalhes do Evento</h3>
+      <button class="btn" style="font-size:10px;padding:4px 10px" onclick="closeEventDetail()">✕ Fechar</button>
+    </div>
+    <div id="event-detail-body" style="display:flex;flex-direction:column;gap:0.75rem"></div>
+    <div style="display:flex;gap:8px;margin-top:1.25rem;flex-wrap:wrap">
+      <button class="btn primary" id="event-detail-enrich-btn" style="font-size:11px">⟳ Enriquecer</button>
+      <button class="btn" id="event-detail-link-btn" style="font-size:11px">⛓ Lincar a outro evento</button>
+      <div id="event-link-selector" style="display:none;flex:1;min-width:200px">
+        <select id="event-link-select" style="width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:7px 10px;color:var(--text);font-size:11px">
+          <option value="">— Selecione um evento —</option>
+        </select>
+        <button class="btn primary" style="margin-top:6px;font-size:11px;width:100%;justify-content:center" onclick="confirmLinkEvent()">Confirmar vínculo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="api-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="api-modal-title" onclick="if(event.target===this)closeApiModal()">
+  <div class="modal-card" style="max-width:540px;max-height:90vh;overflow-y:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">
+      <h3 id="api-modal-title" style="font-size:15px">⚙ Configurações de API</h3>
+    </div>
+    <p style="margin-bottom:1.25rem">Chaves armazenadas apenas no seu navegador (localStorage). Nunca enviadas a outro servidor além da API oficial de cada serviço. Abra via servidor local para evitar bloqueios CORS (<code style="color:var(--accent)">python -m http.server 8080</code>).</p>
+
+    <div style="display:flex;flex-direction:column;gap:1rem">
+
+      <!-- ── Provedor de IA ── -->
+      <div style="background:var(--bg3);border:1px solid var(--accent);border-radius:8px;padding:1rem">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+          <span class="badge purple">IA</span>
+          <span style="font-size:13px;font-weight:600;color:var(--text)">Provedor de IA</span>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--text3);margin-bottom:10px">Selecione qual IA usar em análises, chat e enriquecimento:</div>
+        <div style="display:flex;gap:12px">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--text)">
+            <input type="radio" name="ai-provider" id="ai-provider-anthropic" value="anthropic" style="accent-color:var(--accent)" onchange="onProviderChange()" />
+            Anthropic Claude
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--text)">
+            <input type="radio" name="ai-provider" id="ai-provider-gemini" value="gemini" style="accent-color:var(--accent2)" onchange="onProviderChange()" />
+            Google Gemini
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--text)">
+            <input type="radio" name="ai-provider" id="ai-provider-groq" value="groq" style="accent-color:var(--accent4)" onchange="onProviderChange()" />
+            Groq
+          </label>
+        </div>
+      </div>
+
+      <!-- ── Anthropic Claude ── -->
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:1rem" id="block-anthropic">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span class="badge purple">CLN</span>
+          <span style="font-size:13px;font-weight:600;color:var(--text)">Anthropic Claude</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-left:auto" id="api-status-anthropic"></span>
+        </div>
+        <div class="input-label">x-api-key</div>
+        <input type="password" id="api-key-anthropic" placeholder="sk-ant-api03-..." autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:9px 12px;color:var(--text);font-family:var(--font-mono);font-size:12px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border2)'" />
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-top:5px">Chat IA, análise de incidentes, relatórios executivos · <a href="https://console.anthropic.com/" target="_blank" style="color:var(--accent)">console.anthropic.com ↗</a></div>
+      </div>
+
+      <!-- ── Groq ── -->
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:1rem" id="block-groq">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span class="badge" style="background:var(--accent4);color:#000">GRQ</span>
+          <span style="font-size:13px;font-weight:600;color:var(--text)">Groq</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-left:auto" id="api-status-groq"></span>
+        </div>
+        <div class="input-label">API Key</div>
+        <input type="password" id="api-key-groq" placeholder="gsk_..." autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:9px 12px;color:var(--text);font-family:var(--font-mono);font-size:12px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--accent4)'" onblur="this.style.borderColor='var(--border2)'" />
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-top:5px">Modelo: llama-3.3-70b-versatile · Gratuito e ultrarrápido · <a href="https://console.groq.com/keys" target="_blank" style="color:var(--accent4)">console.groq.com ↗</a></div>
+      </div>
+
+      <!-- ── Google Gemini ── -->
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:1rem" id="block-gemini">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span class="badge" style="background:var(--accent2);color:#000">GEM</span>
+          <span style="font-size:13px;font-weight:600;color:var(--text)">Google Gemini</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-left:auto" id="api-status-gemini"></span>
+        </div>
+        <div class="input-label">API Key</div>
+        <input type="password" id="api-key-gemini" placeholder="AIzaSy..." autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:9px 12px;color:var(--text);font-family:var(--font-mono);font-size:12px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--accent2)'" onblur="this.style.borderColor='var(--border2)'" />
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-top:5px">Modelo: gemini-2.0-flash · Gratuito com limite generoso · <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--accent2)">aistudio.google.com ↗</a></div>
+      </div>
+
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:1rem">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span class="badge high">VT</span>
+          <span style="font-size:13px;font-weight:600;color:var(--text)">VirusTotal</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-left:auto" id="api-status-vt"></span>
+        </div>
+        <div class="input-label">x-apikey</div>
+        <input type="password" id="api-key-vt" placeholder="Chave API gratuita em virustotal.com" autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:9px 12px;color:var(--text);font-family:var(--font-mono);font-size:12px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border2)'" />
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-top:5px">Busca de IoC — IP, hash, domínio, URL (dados reais) · <a href="https://virustotal.com" target="_blank" style="color:var(--accent)">virustotal.com ↗</a></div>
+      </div>
+
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:1rem">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span class="badge crit">HIBP</span>
+          <span style="font-size:13px;font-weight:600;color:var(--text)">HaveIBeenPwned</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-left:auto" id="api-status-hibp"></span>
+        </div>
+        <div class="input-label">hibp-api-key</div>
+        <input type="password" id="api-key-hibp" placeholder="Chave API HIBP (plano pago em haveibeenpwned.com/API)" autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:9px 12px;color:var(--text);font-family:var(--font-mono);font-size:12px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border2)'" />
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-top:5px">Email Breach Intelligence — dados reais de vazamentos · <a href="https://haveibeenpwned.com/API/Key" target="_blank" style="color:var(--accent)">haveibeenpwned.com ↗</a></div>
+      </div>
+
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:1rem">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span class="badge info">SDN</span>
+          <span style="font-size:13px;font-weight:600;color:var(--text)">Shodan</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-left:auto" id="api-status-shodan"></span>
+        </div>
+        <div class="input-label">key</div>
+        <input type="password" id="api-key-shodan" placeholder="Chave API Shodan (conta gratuita em shodan.io)" autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:9px 12px;color:var(--text);font-family:var(--font-mono);font-size:12px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border2)'" />
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-top:5px">Portas abertas, banners, vulnerabilidades expostas · <a href="https://shodan.io" target="_blank" style="color:var(--accent)">shodan.io ↗</a></div>
+      </div>
+
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:1rem">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span class="badge med">ABDB</span>
+          <span style="font-size:13px;font-weight:600;color:var(--text)">AbuseIPDB</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-left:auto" id="api-status-abuseipdb"></span>
+        </div>
+        <div class="input-label">Key</div>
+        <input type="password" id="api-key-abuseipdb" placeholder="Chave API AbuseIPDB (conta gratuita em abuseipdb.com)" autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:9px 12px;color:var(--text);font-family:var(--font-mono);font-size:12px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border2)'" />
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-top:5px">Score de abuso em IPs, relatórios de atividade maliciosa · <a href="https://www.abuseipdb.com/register" target="_blank" style="color:var(--accent)">abuseipdb.com ↗</a></div>
+      </div>
+
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:1.25rem;justify-content:flex-end">
+      <button type="button" class="btn" onclick="closeApiModal()">Cancelar</button>
+      <button type="button" class="btn primary" onclick="saveAllApiKeys()">Salvar Chaves</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+function switchView(id, navEl) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const view = document.getElementById('view-' + id);
+  if (view) view.classList.add('active');
+  const el = navEl || document.querySelector('.nav-item[data-view="' + id + '"]');
+  if (el) el.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('pt-BR', { hour12: false });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ═══════════════════════════════════════════════
+// API KEY (localStorage)
+// ═══════════════════════════════════════════════
+function onProviderChange() {
+  const val = document.querySelector('input[name="ai-provider"]:checked')?.value || 'gemini';
+  const blocks = { anthropic: 'block-anthropic', gemini: 'block-gemini', groq: 'block-groq' };
+  Object.entries(blocks).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.style.opacity = val === k ? '1' : '0.45';
+  });
+}
+function openApiModal() {
+  const keys = [
+    { inputId: 'api-key-anthropic',  lsKey: LS.apiAnthropic,  statusId: 'api-status-anthropic' },
+    { inputId: 'api-key-gemini',     lsKey: LS.apiGemini,     statusId: 'api-status-gemini' },
+    { inputId: 'api-key-groq',       lsKey: LS.apiGroq,       statusId: 'api-status-groq' },
+    { inputId: 'api-key-vt',         lsKey: LS.apiVt,         statusId: 'api-status-vt' },
+    { inputId: 'api-key-hibp',       lsKey: LS.apiHibp,       statusId: 'api-status-hibp' },
+    { inputId: 'api-key-shodan',     lsKey: LS.apiShodan,     statusId: 'api-status-shodan' },
+    { inputId: 'api-key-abuseipdb',  lsKey: LS.apiAbuseIPDB,  statusId: 'api-status-abuseipdb' },
+  ];
+  keys.forEach(k => {
+    const v = localStorage.getItem(k.lsKey) || '';
+    const inp = document.getElementById(k.inputId);
+    const sts = document.getElementById(k.statusId);
+    if (inp) inp.value = v;
+    if (sts) {
+      sts.textContent = v ? '● Configurada' : '○ Não configurada';
+      sts.style.color = v ? 'var(--low)' : 'var(--text3)';
+    }
+  });
+  const provider = localStorage.getItem(LS.aiProvider) || 'gemini';
+  const validProviders = ['anthropic', 'gemini', 'groq'];
+  const safeProvider = validProviders.includes(provider) ? provider : 'gemini';
+  const radio = document.getElementById('ai-provider-' + safeProvider);
+  if (radio) radio.checked = true;
+  onProviderChange();
+  document.getElementById('api-modal').classList.remove('hidden');
+}
+function closeApiModal() {
+  document.getElementById('api-modal').classList.add('hidden');
+}
+function saveAllApiKeys() {
+  const provider = document.querySelector('input[name="ai-provider"]:checked')?.value || 'gemini';
+  localStorage.setItem(LS.aiProvider, provider);
+  const keys = [
+    { inputId: 'api-key-anthropic',  lsKey: LS.apiAnthropic },
+    { inputId: 'api-key-gemini',     lsKey: LS.apiGemini },
+    { inputId: 'api-key-groq',       lsKey: LS.apiGroq },
+    { inputId: 'api-key-vt',         lsKey: LS.apiVt },
+    { inputId: 'api-key-hibp',       lsKey: LS.apiHibp },
+    { inputId: 'api-key-shodan',     lsKey: LS.apiShodan },
+    { inputId: 'api-key-abuseipdb',  lsKey: LS.apiAbuseIPDB },
+  ];
+  let saved = 0;
+  keys.forEach(k => {
+    const inp = document.getElementById(k.inputId);
+    const v = inp ? inp.value.trim() : '';
+    if (v) { localStorage.setItem(k.lsKey, v); saved++; }
+    else localStorage.removeItem(k.lsKey);
+  });
+  closeApiModal();
+  const providerNames = { gemini: 'Google Gemini', anthropic: 'Anthropic Claude', groq: 'Groq (Llama 3.3)' };
+  alert(`Provedor de IA: ${providerNames[provider] || provider}. ${saved > 0 ? saved + ' chave(s) salva(s).' : 'Chaves de OSINT sem alteração.'}`);
+}
+
+// ═══════════════════════════════════════════════
+// AI API CALLS — ANTHROPIC + GEMINI
+// ═══════════════════════════════════════════════
+async function anthropicMessages(payload) {
+  const key = getApiKey(LS.apiAnthropic);
+  if (!key) { const err = new Error('NO_KEY'); err.code = 'NO_KEY'; throw err; }
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify(payload)
+  });
+  let data;
+  try { data = await res.json(); } catch (e) { throw new Error('Resposta inválida da API'); }
+  if (!res.ok) throw new Error(data.error?.message || data.detail || ('HTTP ' + res.status));
+  return data;
+}
+
+async function geminiGenerate(prompt, systemPrompt) {
+  const key = getApiKey(LS.apiGemini);
+  if (!key) { const err = new Error('NO_KEY'); err.code = 'NO_KEY'; throw err; }
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`;
+  const body = {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    ...(systemPrompt ? { systemInstruction: { parts: [{ text: systemPrompt }] } } : {}),
+    generationConfig: { maxOutputTokens: 1200, temperature: 0.4 }
+  };
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  let data;
+  try { data = await res.json(); } catch (e) { throw new Error('Resposta inválida do Gemini'); }
+  if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Resposta vazia do Gemini.';
+}
+
+async function groqGenerate(prompt, systemPrompt) {
+  const key = getApiKey(LS.apiGroq);
+  if (!key) { const err = new Error('NO_KEY'); err.code = 'NO_KEY'; throw err; }
+  const messages = [];
+  if (systemPrompt) messages.push({ role: 'system', content: systemPrompt });
+  messages.push({ role: 'user', content: prompt });
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages, max_tokens: 1200, temperature: 0.4 })
+  });
+  let data;
+  try { data = await res.json(); } catch (e) { throw new Error('Resposta inválida do Groq'); }
+  if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
+  return data?.choices?.[0]?.message?.content || 'Resposta vazia do Groq.';
+}
+
+async function callAI(prompt, systemPrompt) {
+  const sys = systemPrompt || `Você é o PhantomSOC AI Analyst, um analista de segurança SOC especializado em OSINT, threat intelligence e resposta a incidentes.
+Responda sempre em português brasileiro.
+Seja direto, técnico e prático.
+Use terminologia de segurança correta.
+Formate respostas com linhas simples, sem markdown pesado.
+Máximo 400 palavras por resposta.`;
+
+  const provider = localStorage.getItem(LS.aiProvider) || 'gemini';
+
+  try {
+    if (provider === 'gemini') {
+      return await geminiGenerate(prompt, sys);
+    } else if (provider === 'groq') {
+      return await groqGenerate(prompt, sys);
+    } else {
+      const data = await anthropicMessages({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: sys,
+        messages: [{ role: 'user', content: prompt }]
+      });
+      return data.content?.[0]?.text || 'Resposta vazia da API.';
+    }
+  } catch (e) {
+    if (e.code === 'NO_KEY' || e.message === 'NO_KEY') {
+      const names = { gemini: 'Gemini (aistudio.google.com)', groq: 'Groq (console.groq.com)', anthropic: 'Anthropic (console.anthropic.com)' };
+      return `⚠️ Chave de API não configurada para ${names[provider] || provider}. Acesse ⚙ APIs no cabeçalho para configurar.`;
+    }
+    return 'Erro na consulta IA: ' + e.message + '\n\n(Dica: bloqueio CORS ao abrir arquivo como file:// — veja README.)';
+  }
+}
+
+// ═══════════════════════════════════════════════
+// TYPING EFFECT
+// ═══════════════════════════════════════════════
+async function typeText(el, text, speed = 18) {
+  el.textContent = '';
+  for (let i = 0; i < text.length; i++) {
+    el.textContent += text[i];
+    await new Promise(r => setTimeout(r, speed));
+  }
+}
+
+// ═══════════════════════════════════════════════
+// EVENTOS · CLIENTES · LOCALSTORAGE
+// ═══════════════════════════════════════════════
+const LS = {
+  clients: 'phantom_soc_clients',
+  events: 'phantom_soc_events',
+  queries: 'phantom_soc_queries',
+  apiAnthropic: 'phantom_anthropic_key',
+  apiGemini: 'phantom_gemini_key',
+  apiGroq: 'phantom_groq_key',
+  aiProvider: 'phantom_ai_provider',
+  apiVt: 'phantom_vt_key',
+  apiHibp: 'phantom_hibp_key',
+  apiShodan: 'phantom_shodan_key',
+  apiAbuseIPDB: 'phantom_abuseipdb_key',
+};
+function getApiKey(lsKey) { return localStorage.getItem(lsKey) || ''; }
+const SEV_TO_PRIO = { CRITICO: 'CRIT', ALTO: 'HIGH', MEDIO: 'MED', BAIXO: 'LOW' };
+
+let _clients = [];
+let _events = [];
+
+function uid(prefix) {
+  return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+
+function loadState() {
+  try {
+    _clients = JSON.parse(localStorage.getItem(LS.clients) || '[]');
+    _events = JSON.parse(localStorage.getItem(LS.events) || '[]');
+  } catch (e) {
+    _clients = [];
+    _events = [];
+  }
+}
+
+function persistClients() {
+  localStorage.setItem(LS.clients, JSON.stringify(_clients));
+}
+function persistEvents() {
+  localStorage.setItem(LS.events, JSON.stringify(_events));
+}
+
+function bumpQueryCount(n = 1) {
+  const q = parseInt(localStorage.getItem(LS.queries) || '0', 10) + n;
+  localStorage.setItem(LS.queries, String(q));
+  const el = document.getElementById('s-queries');
+  if (el) el.textContent = q;
+}
+
+
+function clientName(id) {
+  if (!id) return '';
+  const c = _clients.find(x => x.id === id);
+  return c ? c.name : '';
+}
+
+function prioBadgeClass(p) {
+  if (p === 'CRIT') return 'crit';
+  if (p === 'HIGH') return 'high';
+  if (p === 'MED') return 'med';
+  return 'low';
+}
+
+function statusBadgeClass(s) {
+  if (s === 'Aberto') return 'danger';
+  if (s === 'Análise') return 'med';
+  return 'low';
+}
+
+function renderClientList() {
+  const box = document.getElementById('client-list');
+  if (!box) return;
+  box.innerHTML = _clients.map(c =>
+    `<div class="client-pill"><strong>${escapeHtml(c.name)}</strong><button type="button" class="btn danger" style="font-size:9px;padding:2px 6px;margin-left:4px" onclick="removeClient('${c.id}')">✕</button></div>`
+  ).join('') || '<span style="font-family:var(--font-mono);font-size:11px;color:var(--text3)">Nenhum cliente.</span>';
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function removeClient(id) {
+  if (!confirm('Remover este cliente? Eventos ligados ficarão sem nome.')) return;
+  _clients = _clients.filter(c => c.id !== id);
+  persistClients();
+  renderClientList();
+  updateClientSelects();
+}
+
+function addClient() {
+  const inp = document.getElementById('new-client-name');
+  const name = (inp && inp.value || '').trim();
+  if (!name) return;
+  _clients.push({ id: uid('c'), name });
+  inp.value = '';
+  persistClients();
+  renderClientList();
+  updateClientSelects();
+}
+
+function updateClientSelects() {
+  const opts = '<option value="">— Selecione ou cadastre em Eventos —</option>' +
+    _clients.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+  const enr = document.getElementById('enr-client');
+  const filt = document.getElementById('ticket-filter-client');
+  if (enr) enr.innerHTML = opts;
+  if (filt) {
+    const cur = filt.value;
+    filt.innerHTML = '<option value="">Todos os clientes</option>' +
+      _clients.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+    if ([...filt.options].some(o => o.value === cur)) filt.value = cur;
+    else filt.value = '';
+  }
+}
+
+function renderEventTable() {
+  const tbody = document.getElementById('ticket-body');
+  const empty = document.getElementById('ticket-empty');
+  if (!tbody) return;
+
+  const fc = document.getElementById('ticket-filter-client')?.value || '';
+  const fp = document.getElementById('ticket-filter')?.value || '';
+
+  let rows = _events.slice().sort((a, b) =>
+    (new Date(b.createdAt || 0).getTime()) - (new Date(a.createdAt || 0).getTime())
+  );
+  if (fc) rows = rows.filter(r => r.clientId === fc);
+  if (fp) rows = rows.filter(r => r.priority === fp);
+
+  if (rows.length === 0) {
+    tbody.innerHTML = '';
+    if (empty) empty.style.display = 'block';
+    return;
+  }
+  if (empty) empty.style.display = 'none';
+
+  tbody.innerHTML = rows.map(ev => {
+    const bd = ev.displayDate || (ev.createdAt && new Date(ev.createdAt).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })) || '—';
+    const id = ev.socId;
+    const nextStatus = ev.status === 'Aberto' ? 'Análise' : ev.status === 'Análise' ? 'Fechado' : 'Aberto';
+    const nextLabel = ev.status === 'Aberto' ? '▶ Em análise' : ev.status === 'Análise' ? '✓ Fechar' : '↺ Reabrir';
+    const hasDesc = ev.description ? ' title="' + escapeHtml(ev.description.substring(0,80)) + '"' : '';
+    return `<tr>
+      <td class="td-main">${escapeHtml(clientName(ev.clientId) || '—')}</td>
+      <td class="td-main" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(ev.title)}">${escapeHtml(ev.title)}</td>
+      <td><span class="badge ${prioBadgeClass(ev.priority)}">${ev.priority}</span></td>
+      <td><span class="badge ${statusBadgeClass(ev.status)}">${escapeHtml(ev.status)}</span></td>
+      <td style="font-family:var(--font-mono);font-size:10px;color:var(--text3);white-space:nowrap">${escapeHtml(bd)}</td>
+      <td>
+        <div style="display:flex;gap:4px;flex-wrap:nowrap">
+          <button type="button" class="btn" style="font-size:9px;padding:3px 7px;white-space:nowrap" onclick="changeTicketStatus('${id}','${nextStatus}')">${nextLabel}</button>
+          <button type="button" class="btn" style="font-size:9px;padding:3px 7px" onclick="viewEvent('${id}')"${hasDesc}>◉ Ver</button>
+          <button type="button" class="btn" style="font-size:9px;padding:3px 7px" onclick="enrichTicket('${id}')" title="Enriquecer">⟳</button>
+          <button type="button" class="btn danger" style="font-size:9px;padding:3px 7px" onclick="deleteEvent('${id}')" title="Remover">✕</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  updateDashboardStats();
+  renderVolumeChart();
+}
+
+function filterTickets() {
+  renderEventTable();
+}
+
+function deleteEvent(socId) {
+  if (!confirm(`Remover o chamado ${socId}? Esta ação não pode ser desfeita.`)) return;
+  _events = _events.filter(e => e.socId !== socId);
+  persistEvents();
+  renderEventTable();
+  generateHandoff();
+  updateDashboardStats();
+  addFeedLine('✕', 'SOC', `Chamado ${socId} removido manualmente`);
+}
+
+function clearAllEvents() {
+  if (_events.length === 0) { alert('Nenhum evento para remover.'); return; }
+  if (!confirm(`Remover TODOS os ${_events.length} evento(s)? Esta ação não pode ser desfeita.`)) return;
+  _events = [];
+  persistEvents();
+  renderEventTable();
+  generateHandoff();
+  updateDashboardStats();
+  addFeedLine('✕', 'SOC', 'Todos os eventos foram removidos');
+}
+
+function changeTicketStatus(socId, newStatus) {
+  const ev = _events.find(e => e.socId === socId);
+  if (!ev) return;
+  const old = ev.status;
+  ev.status = newStatus;
+  persistEvents();
+  renderEventTable();
+  generateHandoff();
+  updateDashboardStats();
+  addFeedLine('◎', 'SOC', `${socId} → Status alterado: ${old} → ${newStatus}`);
+}
+
+function generateSocId() {
+  for (let i = 0; i < 12; i++) {
+    const n = 'SOC-' + (Math.floor(Math.random() * 9000) + 1000);
+    if (!_events.some(e => e.socId === n)) return n;
+  }
+  return 'SOC-' + Date.now().toString().slice(-6);
+}
+
+function buildHandoffText() {
+  const d = new Date().toLocaleString('pt-BR');
+  let out = `PHANTOMSOC — PASSAGEM DE TURNO\nGerado em: ${d}\n${'═'.repeat(42)}\n\n`;
+
+  const sorted = _events.slice().sort((a, b) =>
+    clientName(a.clientId).localeCompare(clientName(b.clientId))
+  );
+
+  sorted.forEach(ev => {
+    const cn = clientName(ev.clientId) || 'Sem cliente';
+    out += `${'─'.repeat(42)}\n`;
+    out += `  Cliente  : ${cn}\n`;
+    out += `  Título   : ${ev.title}\n`;
+    if (ev.description) {
+      const flat = ev.description.replace(/\n+/g, ' ').trim();
+      const line1 = flat.substring(0, 100);
+      const line2 = flat.length > 100 ? flat.substring(100, 200) + (flat.length > 200 ? '…' : '') : '';
+      out += `  Contexto : ${line1}\n`;
+      if (line2) out += `             ${line2}\n`;
+    } else {
+      out += `  Contexto : —\n`;
+    }
+    out += '\n';
+  });
+
+  const openEv = _events.filter(e => e.status !== 'Fechado').length;
+  out += `${'─'.repeat(42)}\nResumo: ${_events.length} evento(s) registrados, ${openEv} não encerrado(s).\n`;
+  out += `Clientes cadastrados: ${_clients.length}.\n`;
+  return out;
+}
+
+function generateHandoff() {
+  const el = document.getElementById('handoff-preview');
+  if (!el) return;
+  el.textContent = buildHandoffText();
+  renderVolumeChart();
+}
+
+function copyHandoff() {
+  const t = document.getElementById('handoff-preview');
+  const text = t ? t.textContent : buildHandoffText();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => alert('Passagem de turno copiada para a área de transferência.'))
+      .catch(() => fallbackCopy(text, 'Passagem de turno'));
+  } else fallbackCopy(text, 'Passagem de turno');
+}
+function fallbackCopy(text, label) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    alert((label || 'Texto') + ' copiado.');
+  } catch (e) {
+    prompt('Copie manualmente:', text);
+  }
+}
+
+function addFeedLine(icon, tag, msg) {
+  const log = document.getElementById('feed-log');
+  if (!log) return;
+  const hint = document.getElementById('feed-empty-hint');
+  if (hint) hint.style.display = 'none';
+  const now = new Date();
+  const hm = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const row = document.createElement('div');
+  row.className = 'feed-item';
+  row.innerHTML = `<div class="feed-time">${hm}</div><div class="feed-icon">${icon}</div><div class="feed-msg"><strong>${tag}</strong> — ${escapeHtml(msg)}</div>`;
+  const firstReal = log.querySelector('.feed-item');
+  if (firstReal) log.insertBefore(row, firstReal);
+  else log.appendChild(row);
+}
+
+function updateDashboardStats() {
+  const critOpen = _events.filter(e => e.priority === 'CRIT' && e.status !== 'Fechado').length;
+  const openAll = _events.filter(e => e.status !== 'Fechado').length;
+  const inAnalysis = _events.filter(e => e.status === 'Análise').length;
+  const q = parseInt(localStorage.getItem(LS.queries) || '0', 10);
+
+  const sc = document.getElementById('s-critical');
+  const ac = document.getElementById('alert-count');
+  const st = document.getElementById('s-tickets');
+  const sq = document.getElementById('s-queries');
+  const sb = document.getElementById('s-blocked');
+  const navb = document.getElementById('nav-badge-events');
+  if (sc) sc.textContent = String(critOpen);
+  if (ac) ac.textContent = String(openAll);
+  if (st) st.textContent = String(openAll);
+  if (navb) navb.textContent = String(openAll);
+  if (sq) sq.textContent = String(q);
+  const configuredApis = [LS.apiAnthropic, LS.apiGemini, LS.apiGroq, LS.apiVt, LS.apiHibp, LS.apiShodan, LS.apiAbuseIPDB]
+    .filter(k => getApiKey(k).length > 0).length;
+  if (sb) sb.textContent = String(configuredApis);
+  const sbSub = document.getElementById('s-blocked-sub');
+  if (sbSub) sbSub.textContent = configuredApis === 5 ? 'Todas as integrações ativas' : `de 5 integrações disponíveis`;
+
+  const subc = document.getElementById('s-critical-sub');
+  const subt = document.getElementById('s-tickets-sub');
+  if (subc) subc.textContent = critOpen === 0 ? 'Nenhum CRIT aberto no momento' : `${critOpen} ticket(s) crítico(s) · não encerrados`;
+  if (subt) subt.textContent = openAll === 0 ? 'Nenhum chamado aberto ou em análise' : `${inAnalysis} em análise · ${openAll} total não encerrado(s)`;
+
+  renderDashAlerts();
+  updateReportsStats();
+}
+
+function renderDashAlerts() {
+  const tb = document.getElementById('dash-alerts');
+  if (!tb) return;
+  const rows = _events.slice().sort((a, b) =>
+    (new Date(b.createdAt || 0).getTime()) - (new Date(a.createdAt || 0).getTime())
+  ).slice(0, 10);
+
+  if (rows.length === 0) {
+    tb.innerHTML = `<tr><td colspan="5"><div class="dash-empty">Nenhum evento na base. Cadastre clientes em <strong style="color:var(--accent)">Eventos</strong> e registro via <strong style="color:var(--accent)">Enriquecer Alerta</strong>.</div></td></tr>`;
+    return;
+  }
+
+  tb.innerHTML = rows.map(ev => {
+    const hm = ev.createdAt
+      ? new Date(ev.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false })
+      : '—';
+    const src = escapeHtml(clientName(ev.clientId) || '—');
+    const pb = prioBadgeClass(ev.priority);
+    const sb = statusBadgeClass(ev.status);
+    const tit = escapeHtml(ev.title.length > 48 ? ev.title.slice(0, 48) + '…' : ev.title);
+    return `<tr>
+      <td style="font-family:var(--font-mono);font-size:11px;color:var(--text3)">${hm}</td>
+      <td class="td-main">${tit}</td>
+      <td style="font-family:var(--font-mono);font-size:11px">${src}</td>
+      <td><span class="badge ${pb}">${ev.priority}</span></td>
+      <td><span class="badge ${sb}">${escapeHtml(ev.status)}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function updateReportsStats() {
+  const total = _events.length;
+  const closed = _events.filter(e => e.status === 'Fechado').length;
+  const analysis = _events.filter(e => e.status === 'Análise').length;
+  const rate = total ? Math.round((closed / total) * 100) + '%' : '—';
+  const rt = document.getElementById('rep-total');
+  const rc = document.getElementById('rep-closed');
+  const rr = document.getElementById('rep-rate');
+  const ra = document.getElementById('rep-analysis');
+  if (rt) rt.textContent = String(total);
+  if (rc) rc.textContent = String(closed);
+  if (rr) rr.textContent = rate;
+  if (ra) ra.textContent = String(analysis);
+
+  const configuredApis = [LS.apiAnthropic, LS.apiGemini, LS.apiGroq, LS.apiVt, LS.apiHibp, LS.apiShodan, LS.apiAbuseIPDB]
+    .filter(k => getApiKey(k).length > 0).length;
+  const fac = document.getElementById('feeds-api-count');
+  const fq = document.getElementById('feeds-queries');
+  const fe = document.getElementById('feeds-events');
+  const fas = document.getElementById('feeds-api-sub');
+  if (fac) fac.textContent = String(configuredApis);
+  if (fas) fas.textContent = configuredApis === 0 ? 'Configure em ⚙ APIs' : `${configuredApis} de 5 ativas`;
+  if (fq) fq.textContent = String(parseInt(localStorage.getItem(LS.queries) || '0', 10));
+  if (fe) fe.textContent = String(total);
+}
+
+function initApp() {
+  loadState();
+  if (localStorage.getItem(LS.queries) == null) localStorage.setItem(LS.queries, '0');
+  renderClientList();
+  updateClientSelects();
+  renderEventTable();
+  generateHandoff();
+}
+
+// ═══════════════════════════════════════════════
+// IP LOOKUP
+// ═══════════════════════════════════════════════
+async function runIPLookup() {
+  const ip = document.getElementById('ip-input').value.trim();
+  if (!ip) return;
+
+  document.getElementById('ip-results').classList.add('hidden');
+  document.getElementById('ip-loading').classList.remove('hidden');
+
+  // Fetch real geo/meta via ip-api (free, no key needed)
+  let geoData = null;
+  try {
+    const r = await fetch(`https://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,message,country,countryCode,regionName,city,isp,org,as,reverse,proxy,hosting,query`);
+    geoData = await r.json();
+  } catch(e) { geoData = null; }
+
+  // Simulate realistic data if API fails or private IP
+  const isPrivate = /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(ip);
+  const geo = geoData?.status === 'success' ? geoData : null;
+
+  const country = geo ? `${geo.country} (${geo.countryCode})` : (isPrivate ? 'Rede Privada' : 'N/A');
+  const city = geo ? geo.city || geo.regionName : (isPrivate ? 'LAN/Interna' : 'N/A');
+  const asn = geo ? geo.as : (isPrivate ? 'RFC1918' : 'N/A');
+  const isp = geo ? (geo.isp || geo.org) : (isPrivate ? 'Rede Interna' : 'N/A');
+  const rdns = geo ? (geo.reverse || 'Sem PTR') : (isPrivate ? 'host.interno' : 'N/A');
+  const isProxy = geo ? geo.proxy : false;
+  const isHosting = geo ? geo.hosting : false;
+  const isTor = isProxy && !isHosting;
+
+  // Threat score: SOMENTE baseado em campos reais da ip-api
+  // Se geo é null (CORS/falha), não inventamos score
+  let score = null;
+  let verdict = '—';
+  let cls = 'neutral';
+  if (geo) {
+    score = 0;
+    if (isProxy) score += 35;
+    if (isTor) score += 45;
+    if (isHosting) score += 20;
+    score = Math.min(100, score);
+    cls = score < 30 ? 'low' : score < 60 ? 'med' : score < 80 ? 'high' : 'crit';
+    verdict = score < 30 ? 'Limpo / Baixo Risco' : score < 60 ? 'Suspeito' : score < 80 ? 'Malicioso' : 'Altamente Malicioso';
+  }
+
+  // Set fields
+  document.getElementById('r-ip').textContent = ip;
+  document.getElementById('r-type').textContent = isPrivate ? 'Privado (RFC1918)' : 'Público';
+  document.getElementById('r-country').textContent = country;
+  document.getElementById('r-city').textContent = city;
+  document.getElementById('r-asn').textContent = asn;
+  document.getElementById('r-isp').textContent = isp;
+  document.getElementById('r-rdns').textContent = rdns;
+
+  if (geo) {
+    document.getElementById('r-vpn').innerHTML = isProxy ? '<span class="badge high">SIM</span>' : '<span class="badge low">NÃO</span>';
+    document.getElementById('r-tor').innerHTML = isTor ? '<span class="badge crit">SIM</span>' : '<span class="badge low">NÃO</span>';
+    document.getElementById('r-dc').innerHTML = isHosting ? '<span class="badge med">SIM</span>' : '<span class="badge low">NÃO</span>';
+  } else {
+    ['r-vpn','r-tor','r-dc'].forEach(id => {
+      document.getElementById(id).innerHTML = '<span class="badge neutral">—</span>';
+    });
+  }
+  // AbuseIPDB — consulta real se chave configurada
+  const abuseKey = getApiKey(LS.apiAbuseIPDB);
+  let abuseData = null;
+  if (abuseKey && !isPrivate) {
+    try {
+      const ar = await fetch(`https://api.abuseipdb.com/api/v2/check?ipAddress=${encodeURIComponent(ip)}&maxAgeInDays=90`, {
+        headers: { 'Key': abuseKey, 'Accept': 'application/json' }
+      });
+      if (ar.ok) abuseData = (await ar.json()).data;
+    } catch(e) { abuseData = null; }
+  }
+  if (abuseData) {
+    const abuseScore = abuseData.abuseConfidenceScore || 0;
+    const abuseCls = abuseScore > 60 ? 'high' : abuseScore > 20 ? 'med' : 'low';
+    document.getElementById('r-abuse').innerHTML = `<span class="badge ${abuseCls}">${abuseScore}% confiança · ${abuseData.totalReports||0} reports</span>`;
+    // Reforça o score com dado real
+    if (!score) { score = 0; }
+    score = Math.min(100, score + Math.round(abuseScore * 0.4));
+  } else if (isPrivate) {
+    document.getElementById('r-abuse').innerHTML = '<span class="badge neutral">N/A</span>';
+  } else {
+    document.getElementById('r-abuse').innerHTML = abuseKey
+      ? '<span class="badge neutral">Erro / sem dados</span>'
+      : `<a href="https://www.abuseipdb.com/check/${encodeURIComponent(ip)}" target="_blank" style="font-family:var(--font-mono);font-size:11px;color:var(--accent)">Verificar AbuseIPDB ↗</a>`
+  }
+
+  // Recalcula cls/verdict após possível atualização pelo AbuseIPDB
+  if (score !== null) {
+    cls = score < 30 ? 'low' : score < 60 ? 'med' : score < 80 ? 'high' : 'crit';
+    verdict = score < 30 ? 'Limpo / Baixo Risco' : score < 60 ? 'Suspeito' : score < 80 ? 'Malicioso' : 'Altamente Malicioso';
+    if (abuseData) verdict += ' (AbuseIPDB)';
+  }
+
+  // Risk meter
+  const segs = document.querySelectorAll('.risk-seg');
+  if (score !== null) {
+    const active = Math.ceil(score / 10);
+    segs.forEach((s, i) => {
+      s.className = 'risk-seg' + (i < active ? ` active ${cls}` : '');
+    });
+  } else {
+    segs.forEach(s => { s.className = 'risk-seg'; });
+  }
+
+  // Score ring
+  const arc = document.getElementById('score-arc');
+  if (score !== null) {
+    const offset = 213.6 - (score / 100 * 213.6);
+    const scoreColor = score < 30 ? 'var(--low)' : score < 60 ? 'var(--med)' : score < 80 ? 'var(--high)' : 'var(--crit)';
+    arc.setAttribute('stroke', scoreColor);
+    arc.setAttribute('stroke-dashoffset', 213.6);
+    setTimeout(() => arc.setAttribute('stroke-dashoffset', offset), 50);
+    document.getElementById('score-num').textContent = score;
+    document.getElementById('score-num').style.color = scoreColor;
+    document.getElementById('score-verdict').textContent = verdict;
+  } else {
+    arc.setAttribute('stroke', 'var(--border)');
+    arc.setAttribute('stroke-dashoffset', 213.6);
+    document.getElementById('score-num').textContent = '—';
+    document.getElementById('score-num').style.color = 'var(--text3)';
+    document.getElementById('score-verdict').textContent = 'Geo indisponível — abra via servidor local';
+  }
+
+  // Tags
+  const tags = [];
+  if (geo || abuseData) {
+    if (isProxy) tags.push('<span class="badge med">VPN/Proxy</span>');
+    if (isTor) tags.push('<span class="badge crit">Tor</span>');
+    if (isHosting) tags.push('<span class="badge info">Datacenter</span>');
+    if (abuseData && (abuseData.abuseConfidenceScore||0) > 20) tags.push('<span class="badge high">Abuso Reportado</span>');
+    if (isPrivate) tags.push('<span class="badge neutral">Rede Interna</span>');
+    if (score === 0 && !abuseData) tags.push('<span class="badge low">Sem flags detectadas</span>');
+    if (abuseData) tags.push(`<span class="badge info">AbuseIPDB: ${abuseData.abuseConfidenceScore||0}%</span>`);
+  } else {
+    tags.push('<span class="badge neutral">Geo indisponível</span>');
+    if (!isPrivate) tags.push('<span class="badge med">Use servidor local</span>');
+  }
+  document.getElementById('score-tags').innerHTML = tags.join('');
+
+  // Ports via Shodan (real) or informational note
+  const shodanKey = getApiKey(LS.apiShodan);
+  let shodanData = null;
+  if (shodanKey && !isPrivate) {
+    try {
+      const sr = await fetch(`https://api.shodan.io/shodan/host/${encodeURIComponent(ip)}?key=${shodanKey}`);
+      if (sr.ok) shodanData = await sr.json();
+    } catch(e) { shodanData = null; }
+  }
+  if (shodanData && shodanData.ports) {
+    const portRows = shodanData.ports.slice(0, 10).map(p => {
+      const banner = (shodanData.data || []).find(d => d.port === p);
+      const svc = banner?.product || banner?._shodan?.module || '—';
+      return `<tr><td class="td-main" style="font-family:var(--font-mono)">${p}</td><td>TCP</td><td>${escapeHtml(svc)}</td><td><span class="badge high">open</span></td></tr>`;
+    });
+    document.getElementById('ports-body').innerHTML = portRows.join('') || '<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:1rem;font-family:var(--font-mono);font-size:11px">Nenhuma porta aberta encontrada</td></tr>';
+  } else {
+    document.getElementById('ports-body').innerHTML = `<tr><td colspan="4" style="padding:1rem">
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--text3);text-align:center">
+        ${shodanKey && !isPrivate ? '⚠ Erro ao consultar Shodan ou IP não indexado.' : isPrivate ? 'IP privado — scan não aplicável.' : ''}
+        ${!shodanKey && !isPrivate ? '<span style="color:var(--med)">Configure a chave Shodan (⚙ APIs) para ver portas reais.</span><br><br><a href="https://www.shodan.io/host/' + encodeURIComponent(ip) + '" target="_blank" style="color:var(--accent)">Verificar manualmente em Shodan ↗</a>' : ''}
+      </div>
+    </td></tr>`;
+  }
+  const commonPorts = []; // kept for AI prompt compat
+
+  // Blacklists — external links only (no CORS support nos serviços)
+  const blLinks = isPrivate ? [] : [
+    { name: 'AbuseIPDB', url: `https://www.abuseipdb.com/check/${encodeURIComponent(ip)}` },
+    { name: 'Spamhaus', url: `https://check.spamhaus.org/listed/?searchterm=${encodeURIComponent(ip)}` },
+    { name: 'AlienVault OTX', url: `https://otx.alienvault.com/indicator/ip/${encodeURIComponent(ip)}` },
+    { name: 'VirusTotal', url: `https://www.virustotal.com/gui/ip-address/${encodeURIComponent(ip)}` },
+  ];
+  document.getElementById('blacklist-panel').innerHTML = isPrivate
+    ? `<div style="text-align:center;padding:1rem;font-family:var(--font-mono);font-size:11px;color:var(--text3)">IP privado — blacklists não aplicáveis</div>`
+    : `<div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);padding:6px 0 10px;letter-spacing:0.5px">Verificar manualmente nas fontes:</div>` +
+      blLinks.map(b => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:11px">
+        <span style="color:var(--text2)">${b.name}</span>
+        <a href="${b.url}" target="_blank" class="btn" style="font-size:10px;padding:2px 8px">Verificar ↗</a>
+      </div>`).join('');
+
+  document.getElementById('ip-loading').classList.add('hidden');
+  document.getElementById('ip-results').classList.remove('hidden');
+  bumpQueryCount(1);
+
+  // AI summary
+  const aiText = document.getElementById('ip-ai-text');
+  aiText.textContent = 'Analisando...';
+  const shodanPorts = shodanData?.ports ? shodanData.ports.slice(0, 10).join(', ') : 'Não consultado (sem chave Shodan)';
+  const scoreStr = score !== null ? `${score}/100 — ${verdict}` : 'Indisponível (geo não obtido)';
+  const aiPrompt = `Analise este IP/host para um analista SOC:
+IP: ${ip}
+País: ${country} | Cidade: ${city}
+ASN: ${asn} | ISP: ${isp}
+VPN/Proxy: ${isProxy} | Tor: ${isTor} | Datacenter: ${isHosting}
+Threat Score (ip-api): ${scoreStr}
+Portas abertas (Shodan): ${shodanPorts}
+Fonte: ip-api.com${shodanData ? ' + Shodan' : ''} — dados reais. AbuseIPDB não consultado (sem CORS).
+
+Forneça: 1) Avaliação de risco em 2 linhas 2) Contexto do ASN/ISP 3) Recomendação de ação imediata (bloquear/monitorar/liberar) 4) Possíveis TTPs associados se malicioso.`;
+  const ai = await callAI(aiPrompt);
+  typeText(aiText, ai);
+}
+
+// ═══════════════════════════════════════════════
+// EMAIL BREACH
+// ═══════════════════════════════════════════════
+async function runEmailBreach() {
+  const email = document.getElementById('email-input').value.trim();
+  if (!email) return;
+
+  document.getElementById('email-results').classList.add('hidden');
+  document.getElementById('email-loading').classList.remove('hidden');
+
+  const hibpKey = getApiKey(LS.apiHibp);
+
+  if (!hibpKey) {
+    document.getElementById('email-loading').classList.add('hidden');
+    document.getElementById('email-results').classList.remove('hidden');
+    _renderEmailState(email, 'no-key', null, null);
+    bumpQueryCount(1);
+    return;
+  }
+
+  try {
+    const res = await fetch(
+      `https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(email)}?truncateResponse=false`,
+      { headers: { 'hibp-api-key': hibpKey } }
+    );
+    document.getElementById('email-loading').classList.add('hidden');
+    document.getElementById('email-results').classList.remove('hidden');
+
+    if (res.status === 404) {
+      _renderEmailState(email, 'clean', [], null);
+    } else if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      _renderEmailState(email, 'error', null, `HTTP ${res.status} — ${errText.substring(0, 200)}`);
+    } else {
+      const breaches = await res.json();
+      _renderEmailState(email, 'found', breaches, null);
+    }
+  } catch(e) {
+    document.getElementById('email-loading').classList.add('hidden');
+    document.getElementById('email-results').classList.remove('hidden');
+    _renderEmailState(email, 'error', null, e.message);
+  }
+  bumpQueryCount(1);
+}
+
+function _clearEmailFields() {
+  ['b-count','b-recent','b-pastes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = '—';
+  });
+  ['b-datatypes','b-timeline','breach-list','breach-alerts'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '';
+  });
+}
+
+async function _renderEmailState(email, state, breaches, errMsg) {
+  document.getElementById('b-email').textContent = email;
+  _clearEmailFields();
+
+  if (state === 'no-key') {
+    document.getElementById('b-risk').innerHTML = '<span class="badge neutral">SEM CHAVE API</span>';
+    document.getElementById('breach-alerts').innerHTML = `
+      <div class="alert warn">
+        <div class="alert-icon">🔑</div>
+        <div class="alert-body">
+          <div class="alert-title">Chave HaveIBeenPwned Necessária</div>
+          <div class="alert-msg">Configure a chave HIBP em <strong style="color:var(--accent)">⚙ APIs</strong> no cabeçalho para obter dados reais de vazamento.<br><br>
+            Verificação manual: <a href="https://haveibeenpwned.com/account/${encodeURIComponent(email)}" target="_blank" style="color:var(--accent)">haveibeenpwned.com ↗</a>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById('breach-ai-text').textContent = '';
+    return;
+  }
+
+  if (state === 'error') {
+    document.getElementById('b-risk').innerHTML = '<span class="badge neutral">ERRO</span>';
+    document.getElementById('breach-alerts').innerHTML = `
+      <div class="alert danger">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-body">
+          <div class="alert-title">Erro na Consulta HIBP</div>
+          <div class="alert-msg">${escapeHtml(errMsg || 'Erro desconhecido')}<br><br>
+            Dica: bloqueio CORS ao abrir como file:// — use servidor local. Erro 401 = chave inválida.
+          </div>
+        </div>
+      </div>`;
+    document.getElementById('breach-ai-text').textContent = '';
+    return;
+  }
+
+  if (state === 'clean') {
+    document.getElementById('b-count').textContent = '0 breaches';
+    document.getElementById('b-recent').textContent = 'N/A';
+    document.getElementById('b-risk').innerHTML = '<span class="badge low" style="font-size:13px;padding:4px 12px">LIMPO</span>';
+    document.getElementById('breach-alerts').innerHTML = `
+      <div class="alert info">
+        <div class="alert-icon">✅</div>
+        <div class="alert-body">
+          <div class="alert-title">Nenhuma Exposição Encontrada</div>
+          <div class="alert-msg">Este email não aparece em nenhum breach monitorado pelo HaveIBeenPwned. Dados em tempo real via API oficial.</div>
+        </div>
+      </div>`;
+    document.getElementById('breach-list').innerHTML = '<div style="text-align:center;padding:1.5rem;font-family:var(--font-mono);font-size:12px;color:var(--low)">✓ Nenhum breach encontrado.</div>';
+    const ai = await callAI(`Analise para SOC: email ${email} não encontrado em nenhum breach no HaveIBeenPwned. Quais recomendações de segurança ainda se aplicam? Seja conciso.`);
+    typeText(document.getElementById('breach-ai-text'), ai);
+    return;
+  }
+
+  // state === 'found'
+  const count = breaches.length;
+  const latest = breaches.reduce((a, b) => (a.BreachDate > b.BreachDate ? a : b), breaches[0]);
+  const allTypes = [...new Set(breaches.flatMap(b => b.DataClasses || []))];
+  const hasCreds = allTypes.some(t => /password|credential/i.test(t));
+  const severity = hasCreds ? 'crit' : count > 3 ? 'high' : count > 1 ? 'med' : 'low';
+  const sevLabel = hasCreds ? 'CRÍTICO' : count > 3 ? 'ALTO' : count > 1 ? 'MÉDIO' : 'BAIXO';
+
+  document.getElementById('b-count').textContent = count + (count === 1 ? ' breach' : ' breaches');
+  document.getElementById('b-recent').textContent = latest?.BreachDate || '—';
+  document.getElementById('b-pastes').textContent = '—';
+  document.getElementById('b-risk').innerHTML = `<span class="badge ${severity}" style="font-size:13px;padding:4px 12px">${sevLabel}</span>`;
+
+  let alertsHtml = '';
+  if (hasCreds) alertsHtml += `<div class="alert danger"><div class="alert-icon">🚨</div><div class="alert-body"><div class="alert-title">Senhas Expostas</div><div class="alert-msg">Este email aparece em breaches com senhas. Troca imediata obrigatória.</div></div></div>`;
+  alertsHtml += `<div class="alert warn"><div class="alert-icon">⚠️</div><div class="alert-body"><div class="alert-title">Múltiplos Serviços Comprometidos</div><div class="alert-msg">Dados em ${count} breach(es). Risco de credential stuffing.</div></div></div>`;
+  document.getElementById('breach-alerts').innerHTML = alertsHtml;
+
+  document.getElementById('b-datatypes').innerHTML = allTypes.map(t =>
+    `<span class="badge ${/password|credential/i.test(t) ? 'high' : /phone/i.test(t) ? 'med' : 'neutral'}">${t}</span>`
+  ).join('');
+
+  const years = [...new Set(breaches.map(b => b.BreachDate?.substring(0, 4)).filter(Boolean))].sort().reverse();
+  document.getElementById('b-timeline').innerHTML = years.map(y => {
+    const bs = breaches.filter(b => b.BreachDate?.startsWith(y));
+    return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-family:var(--font-mono);font-size:11px">
+      <span style="color:var(--text3);min-width:36px">${y}</span>
+      <div style="height:2px;background:var(--high);opacity:0.5;flex:1"></div>
+      <span style="color:var(--text2)">${bs.map(b => b.Name).join(', ')}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('breach-list').innerHTML = breaches.map(b => `
+    <div class="breach-item">
+      <div class="breach-logo" style="font-size:12px;font-weight:700;color:var(--accent)">${(b.Name||'?').substring(0,2).toUpperCase()}</div>
+      <div class="breach-info">
+        <div class="breach-name">${escapeHtml(b.Name||'Desconhecido')}</div>
+        <div class="breach-types">${(b.DataClasses||[]).map(t=>`<span class="badge ${/password|credential/i.test(t)?'high':'neutral'}">${t}</span>`).join('')}</div>
+        <div class="breach-meta">
+          <span>📅 ${b.BreachDate||'—'}</span>
+          ${b.PwnCount ? `<span>📊 ${b.PwnCount.toLocaleString()} registros</span>` : ''}
+          ${b.IsVerified ? '<span class="badge high" style="margin:0">Verificado</span>' : '<span class="badge neutral" style="margin:0">Não verificado</span>'}
+        </div>
+      </div>
+    </div>`).join('');
+
+  const ai = await callAI(`Analise esta exposição de email para um analista SOC:
+Email: ${email}
+Breaches (API HaveIBeenPwned real): ${breaches.map(b => b.Name + ' (' + b.BreachDate + ')').join(', ')}
+Tipos de dados: ${allTypes.join(', ')}
+Risco: ${sevLabel} | Senhas expostas: ${hasCreds ? 'SIM' : 'NÃO'}
+
+Forneça: 1) Avaliação do risco 2) Ações imediatas com prioridade 3) Se deve abrir chamado 4) Contexto para o usuário.`);
+  typeText(document.getElementById('breach-ai-text'), ai);
+}
+
+// ═══════════════════════════════════════════════
+// USER RECON
+// ═══════════════════════════════════════════════
+async function runUserRecon() {
+  const user = document.getElementById('user-input').value.trim();
+  if (!user) return;
+
+  document.getElementById('user-results').classList.add('hidden');
+  document.getElementById('user-loading').classList.remove('hidden');
+
+  await new Promise(r => setTimeout(r, 400));
+
+  const slug = user.toLowerCase().replace(/\s+/g, '-');
+  const slugU = user.toLowerCase().replace(/\s+/g, '_');
+  const slugD = user.toLowerCase().replace(/\s+/g, '.');
+  const slugN = user.toLowerCase().replace(/\s+/g, '');
+
+  const platforms = [
+    { p: 'GitHub',       u: slug,    url: `https://github.com/${encodeURIComponent(slug)}` },
+    { p: 'LinkedIn',     u: slugD,   url: `https://linkedin.com/in/${encodeURIComponent(slug)}` },
+    { p: 'Twitter / X',  u: '@'+slugN, url: `https://x.com/${encodeURIComponent(slugN)}` },
+    { p: 'Instagram',    u: '@'+slugU, url: `https://instagram.com/${encodeURIComponent(slugU)}` },
+    { p: 'Reddit',       u: 'u/'+slugN, url: `https://reddit.com/user/${encodeURIComponent(slugN)}` },
+    { p: 'TikTok',       u: '@'+slugN, url: `https://tiktok.com/@${encodeURIComponent(slugN)}` },
+    { p: 'YouTube',      u: '@'+slugN, url: `https://youtube.com/@${encodeURIComponent(slugN)}` },
+    { p: 'Facebook',     u: slugD,   url: `https://facebook.com/${encodeURIComponent(slugD)}` },
+    { p: 'Telegram',     u: '@'+slugN, url: `https://t.me/${encodeURIComponent(slugN)}` },
+    { p: 'HackerNews',   u: slugN,   url: `https://news.ycombinator.com/user?id=${encodeURIComponent(slugN)}` },
+    { p: 'GitLab',       u: slug,    url: `https://gitlab.com/${encodeURIComponent(slug)}` },
+    { p: 'Keybase',      u: slugN,   url: `https://keybase.io/${encodeURIComponent(slugN)}` },
+  ];
+
+  document.getElementById('user-plat-body').innerHTML = platforms.map(p =>
+    `<tr>
+      <td class="td-main">${p.p}</td>
+      <td style="font-family:var(--font-mono);font-size:11px;color:var(--text2)">${escapeHtml(p.u)}</td>
+      <td style="font-family:var(--font-mono);font-size:10px"><a href="${p.url}" target="_blank" style="color:var(--accent)">${p.url.length > 38 ? p.url.substring(0,38)+'…' : p.url}</a></td>
+      <td><span class="badge info">Verificar ↗</span></td>
+    </tr>`
+  ).join('');
+
+  document.getElementById('user-profile').innerHTML = `
+    <div class="result-grid" style="margin-bottom:1rem">
+      <div class="result-block"><div class="result-key">Target</div><div class="result-val accent">${escapeHtml(user)}</div></div>
+      <div class="result-block"><div class="result-key">Links Gerados</div><div class="result-val">${platforms.length} plataformas</div></div>
+    </div>
+    <div class="alert info" style="margin-bottom:0">
+      <div class="alert-icon">ℹ️</div>
+      <div class="alert-body">
+        <div class="alert-title">Verificação Manual</div>
+        <div class="alert-msg">Links construídos com o username/nome informado. Clique para verificar cada plataforma. Para busca automatizada, use <strong>Sherlock</strong> ou <strong>WhatsMyName</strong> localmente.</div>
+      </div>
+    </div>`;
+
+  document.getElementById('user-loading').classList.add('hidden');
+  document.getElementById('user-results').classList.remove('hidden');
+  bumpQueryCount(1);
+
+  // Breach check via HIBP se email foi fornecido
+  const emailVal = (document.getElementById('user-email-input')?.value || '').trim();
+  const hibpKey = getApiKey(LS.apiHibp);
+  const breachPanel = document.getElementById('user-breach-panel');
+  const breachContent = document.getElementById('user-breach-content');
+  if (breachPanel) breachPanel.classList.add('hidden');
+
+  if (emailVal) {
+    if (breachPanel) breachPanel.classList.remove('hidden');
+    if (breachContent) breachContent.innerHTML = '<div class="loading"><div class="loading-bar"></div> Consultando HaveIBeenPwned...</div>';
+    if (!hibpKey) {
+      breachContent.innerHTML = `<div class="alert warn"><div class="alert-icon">🔑</div><div class="alert-body">
+        <div class="alert-title">Chave HIBP necessária</div>
+        <div class="alert-msg">Configure em <strong style="color:var(--accent)">⚙ APIs</strong> para obter dados reais de vazamento para este email.<br>
+        Verificação manual: <a href="https://haveibeenpwned.com/account/${encodeURIComponent(emailVal)}" target="_blank" style="color:var(--accent)">haveibeenpwned.com ↗</a></div>
+      </div></div>`;
+    } else {
+      try {
+        const hRes = await fetch(
+          `https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(emailVal)}?truncateResponse=false`,
+          { headers: { 'hibp-api-key': hibpKey } }
+        );
+        if (hRes.status === 404) {
+          breachContent.innerHTML = `<div class="alert info"><div class="alert-icon">✅</div><div class="alert-body">
+            <div class="alert-title">Email não encontrado em nenhum breach</div>
+            <div class="alert-msg">Dados reais via HIBP API — nenhuma exposição detectada para <strong>${escapeHtml(emailVal)}</strong>.</div>
+          </div></div>`;
+        } else if (!hRes.ok) {
+          breachContent.innerHTML = `<div class="alert danger"><div class="alert-icon">⚠️</div><div class="alert-body">
+            <div class="alert-title">Erro HIBP: HTTP ${hRes.status}</div>
+            <div class="alert-msg">Verifique a chave API ou abra via servidor local (CORS).</div>
+          </div></div>`;
+        } else {
+          const breaches = await hRes.json();
+          const allTypes = [...new Set(breaches.flatMap(b => b.DataClasses || []))];
+          const hasCreds = allTypes.some(t => /password|credential/i.test(t));
+          const severity = hasCreds ? 'crit' : breaches.length > 3 ? 'high' : breaches.length > 1 ? 'med' : 'low';
+          breachContent.innerHTML = `
+            <div class="result-grid" style="margin-bottom:1rem">
+              <div class="result-block"><div class="result-key">Email analisado</div><div class="result-val accent">${escapeHtml(emailVal)}</div></div>
+              <div class="result-block"><div class="result-key">Breaches</div><div class="result-val danger">${breaches.length} encontrado(s)</div></div>
+              <div class="result-block full"><div class="result-key">Dados expostos</div><div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px">${allTypes.map(t => `<span class="badge ${/password|credential/i.test(t)?'high':'neutral'}">${t}</span>`).join('')}</div></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${breaches.map(b => `
+                <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.85rem 1rem">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                    <span style="font-size:13px;font-weight:600;color:var(--text)">${escapeHtml(b.Name||'?')}</span>
+                    <div style="display:flex;gap:6px;align-items:center">
+                      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">📅 ${b.BreachDate||'—'}</span>
+                      ${b.PwnCount ? `<span style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">📊 ${b.PwnCount.toLocaleString()} registros</span>` : ''}
+                      ${b.IsVerified ? '<span class="badge high">Verificado</span>' : '<span class="badge neutral">Não verificado</span>'}
+                    </div>
+                  </div>
+                  <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-bottom:6px">${escapeHtml(b.Description ? b.Description.replace(/<[^>]*>/g,'').substring(0,180)+'…' : 'Sem descrição.')}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:4px">${(b.DataClasses||[]).map(t=>`<span class="badge ${/password|credential/i.test(t)?'high':'neutral'}" style="font-size:9px">${t}</span>`).join('')}</div>
+                </div>`).join('')}
+            </div>`;
+        }
+      } catch(e) {
+        breachContent.innerHTML = `<div class="alert danger"><div class="alert-icon">⚠️</div><div class="alert-body">
+          <div class="alert-title">Erro na consulta HIBP</div>
+          <div class="alert-msg">${escapeHtml(e.message)}</div>
+        </div></div>`;
+      }
+    }
+    bumpQueryCount(1);
+  }
+
+  const ai = await callAI(`Analise este perfil OSINT para SOC:
+Username/Nome: ${user}
+${emailVal ? 'Email: ' + emailVal : ''}
+Plataformas para verificação: ${platforms.map(p=>p.p).join(', ')}
+
+Avalie: 1) Riscos de exposição com este username 2) Plataformas de maior risco 3) Dados usáveis em ataques de engenharia social 4) Recomendações.`);
+  typeText(document.getElementById('user-ai-text'), ai);
+}
+
+// ═══════════════════════════════════════════════
+// IoC SEARCH
+// ═══════════════════════════════════════════════
+const iocHistory = [];
+async function runIOCSearch() {
+  const ioc = document.getElementById('ioc-input').value.trim();
+  if (!ioc) return;
+
+  if (!iocHistory.includes(ioc)) {
+    iocHistory.unshift(ioc);
+    if (iocHistory.length > 5) iocHistory.pop();
+    updateIOCTags();
+  }
+
+  document.getElementById('ioc-results').classList.add('hidden');
+  document.getElementById('ioc-loading').classList.remove('hidden');
+
+  // Detect type and VirusTotal endpoint
+  let type = 'Desconhecido';
+  let vtEndpoint = null;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ioc)) {
+    type = 'IP';
+    vtEndpoint = `https://www.virustotal.com/api/v3/ip_addresses/${encodeURIComponent(ioc)}`;
+  } else if (/^[0-9a-f]{32}$/i.test(ioc)) {
+    type = 'MD5 Hash';
+    vtEndpoint = `https://www.virustotal.com/api/v3/files/${ioc.toLowerCase()}`;
+  } else if (/^[0-9a-f]{40}$/i.test(ioc)) {
+    type = 'SHA1 Hash';
+    vtEndpoint = `https://www.virustotal.com/api/v3/files/${ioc.toLowerCase()}`;
+  } else if (/^[0-9a-f]{64}$/i.test(ioc)) {
+    type = 'SHA256 Hash';
+    vtEndpoint = `https://www.virustotal.com/api/v3/files/${ioc.toLowerCase()}`;
+  } else if (/^CVE-\d{4}-\d+$/i.test(ioc)) {
+    type = 'CVE';
+  } else if (/^https?:\/\//.test(ioc)) {
+    type = 'URL';
+    const urlId = btoa(ioc).replace(/=+$/, '');
+    vtEndpoint = `https://www.virustotal.com/api/v3/urls/${urlId}`;
+  } else if (/@/.test(ioc)) {
+    type = 'Email';
+  } else if (/^[a-z0-9][a-z0-9\-\.]+\.[a-z]{2,}$/i.test(ioc)) {
+    type = 'Domínio';
+    vtEndpoint = `https://www.virustotal.com/api/v3/domains/${encodeURIComponent(ioc)}`;
+  }
+
+  const vtKey = getApiKey(LS.apiVt);
+  const abuseKeyIoc = getApiKey(LS.apiAbuseIPDB);
+  let vtData = null;
+  let vtError = null;
+  let abuseIocData = null;
+
+  if (vtKey && vtEndpoint) {
+    try {
+      const res = await fetch(vtEndpoint, { headers: { 'x-apikey': vtKey } });
+      if (res.ok) vtData = await res.json();
+      else vtError = `HTTP ${res.status}`;
+    } catch(e) { vtError = e.message; }
+  }
+
+  if (abuseKeyIoc && type === 'IP') {
+    try {
+      const ar = await fetch(`https://api.abuseipdb.com/api/v2/check?ipAddress=${encodeURIComponent(ioc)}&maxAgeInDays=90`, {
+        headers: { 'Key': abuseKeyIoc, 'Accept': 'application/json' }
+      });
+      if (ar.ok) abuseIocData = (await ar.json()).data;
+    } catch(e) {}
+  }
+
+  document.getElementById('ioc-loading').classList.add('hidden');
+  document.getElementById('ioc-results').classList.remove('hidden');
+  bumpQueryCount(1);
+
+  if (!vtKey && !abuseIocData) {
+    _renderIOCNoKey(ioc, type);
+  } else if (vtError && !abuseIocData) {
+    _renderIOCError(ioc, type, vtError);
+  } else if (vtData || abuseIocData) {
+    _renderIOCVTResult(ioc, type, vtData, abuseIocData);
+  } else {
+    _renderIOCManual(ioc, type);
+  }
+}
+
+function _iocManualLinks(ioc, type) {
+  const enc = encodeURIComponent(ioc);
+  const links = [];
+  if (type === 'IP') {
+    links.push({ name: 'VirusTotal',   url: `https://www.virustotal.com/gui/ip-address/${enc}` });
+    links.push({ name: 'AbuseIPDB',    url: `https://www.abuseipdb.com/check/${enc}` });
+    links.push({ name: 'Shodan',       url: `https://www.shodan.io/host/${ioc}` });
+    links.push({ name: 'AlienVault',   url: `https://otx.alienvault.com/indicator/ip/${enc}` });
+  } else if (type === 'Domínio') {
+    links.push({ name: 'VirusTotal',   url: `https://www.virustotal.com/gui/domain/${enc}` });
+    links.push({ name: 'AlienVault',   url: `https://otx.alienvault.com/indicator/domain/${enc}` });
+    links.push({ name: 'URLscan.io',   url: `https://urlscan.io/search/#domain:${enc}` });
+  } else if (type.includes('Hash')) {
+    links.push({ name: 'VirusTotal',   url: `https://www.virustotal.com/gui/file/${enc}` });
+    links.push({ name: 'MalwareBazaar',url: `https://bazaar.abuse.ch/browse.php?search=${enc}` });
+    links.push({ name: 'AlienVault',   url: `https://otx.alienvault.com/indicator/file/${enc}` });
+  } else if (type === 'URL') {
+    links.push({ name: 'VirusTotal',   url: `https://www.virustotal.com/gui/url/${btoa(ioc).replace(/=+$/,'')}` });
+    links.push({ name: 'URLscan.io',   url: `https://urlscan.io/search/#page.url:${enc}` });
+    links.push({ name: 'URLhaus',      url: `https://urlhaus.abuse.ch/browse.php?search=${enc}` });
+  } else if (type === 'CVE') {
+    links.push({ name: 'NVD NIST',    url: `https://nvd.nist.gov/vuln/detail/${ioc}` });
+    links.push({ name: 'MITRE CVE',   url: `https://cve.mitre.org/cgi-bin/cvename.cgi?name=${ioc}` });
+    links.push({ name: 'Exploit-DB',  url: `https://www.exploit-db.com/search?cve=${ioc}` });
+  } else {
+    links.push({ name: 'VirusTotal Search', url: `https://www.virustotal.com/gui/search/${enc}` });
+  }
+  return links.map(l => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:6px">
+      <span style="font-family:var(--font-mono);font-size:12px;color:var(--text2)">${l.name}</span>
+      <a href="${l.url}" target="_blank" class="btn" style="font-size:10px;padding:3px 10px">Verificar ↗</a>
+    </div>`).join('');
+}
+
+function _renderIOCHeader(ioc, type) {
+  return `<div class="result-grid" style="margin-bottom:1.5rem">
+    <div class="result-block"><div class="result-key">Indicador</div><div class="result-val accent" style="word-break:break-all">${escapeHtml(ioc)}</div></div>
+    <div class="result-block"><div class="result-key">Tipo Detectado</div><div class="result-val">${escapeHtml(type)}</div></div>
+  </div>`;
+}
+
+function _renderIOCNoKey(ioc, type) {
+  const note = type === 'IP'
+    ? 'Configure VirusTotal e/ou AbuseIPDB em <strong style="color:var(--accent)">⚙ APIs</strong> para obter dados reais. Ambas têm plano gratuito.'
+    : 'Configure a chave VirusTotal em <strong style="color:var(--accent)">⚙ APIs</strong>. Conta gratuita disponível em virustotal.com.';
+  document.getElementById('ioc-result-body').innerHTML = `
+    ${_renderIOCHeader(ioc, type)}
+    <div class="alert warn" style="margin-bottom:1rem">
+      <div class="alert-icon">🔑</div>
+      <div class="alert-body">
+        <div class="alert-title">Nenhuma chave de API configurada</div>
+        <div class="alert-msg">${note}</div>
+      </div>
+    </div>
+    <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Verificar Manualmente</div>
+    <div style="display:grid;gap:6px">${_iocManualLinks(ioc, type)}</div>`;
+}
+
+function _renderIOCError(ioc, type, err) {
+  document.getElementById('ioc-result-body').innerHTML = `
+    ${_renderIOCHeader(ioc, type)}
+    <div class="alert danger">
+      <div class="alert-icon">⚠️</div>
+      <div class="alert-body">
+        <div class="alert-title">Erro na consulta VirusTotal</div>
+        <div class="alert-msg">${escapeHtml(err)}<br>Dica: bloqueio CORS ao abrir como file:// ou chave API inválida.</div>
+      </div>
+    </div>`;
+}
+
+function _renderIOCVTResult(ioc, type, data, abuseIocData) {
+  const stats = data?.data?.attributes?.last_analysis_stats || {};
+  const mal = stats.malicious || 0;
+  const sus = stats.suspicious || 0;
+  const total = (stats.malicious||0)+(stats.suspicious||0)+(stats.harmless||0)+(stats.undetected||0);
+  const vtCls = !data ? 'neutral' : (mal > 5 ? 'high' : (mal > 0 || sus > 0) ? 'med' : 'low');
+  const vtVerdict = !data ? '—' : (mal > 5 ? 'Malicioso' : (mal > 0 || sus > 0) ? 'Suspeito' : 'Limpo');
+  const vtGuiUrl = type === 'IP' ? `https://www.virustotal.com/gui/ip-address/${ioc}`
+    : type === 'Domínio' ? `https://www.virustotal.com/gui/domain/${ioc}`
+    : type.includes('Hash') ? `https://www.virustotal.com/gui/file/${ioc}`
+    : `https://www.virustotal.com/gui/url/${btoa(ioc).replace(/=+$/,'')}`;
+
+  const abuseScore = abuseIocData?.abuseConfidenceScore ?? null;
+  const abuseCls = abuseScore === null ? 'neutral' : (abuseScore > 60 ? 'high' : abuseScore > 20 ? 'med' : 'low');
+
+  document.getElementById('ioc-result-body').innerHTML = `
+    <div class="result-grid" style="margin-bottom:1.5rem">
+      <div class="result-block"><div class="result-key">Indicador</div><div class="result-val accent" style="word-break:break-all">${escapeHtml(ioc)}</div></div>
+      <div class="result-block"><div class="result-key">Tipo</div><div class="result-val">${escapeHtml(type)}</div></div>
+      ${data ? `<div class="result-block"><div class="result-key">Detecções VT</div><div class="result-val ${vtCls==='low'?'safe':vtCls==='med'?'warn':'danger'}">${mal+sus} / ${total} engines</div></div>` : ''}
+      ${abuseScore !== null ? `<div class="result-block"><div class="result-key">AbuseIPDB Score</div><div class="result-val"><span class="badge ${abuseCls}">${abuseScore}% · ${abuseIocData.totalReports||0} reports</span></div></div>` : ''}
+      <div class="result-block"><div class="result-key">Veredicto</div><div class="result-val"><span class="badge ${vtCls}">${vtVerdict}</span></div></div>
+    </div>
+    <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Resultados — Dados Reais</div>
+    <div style="display:grid;gap:6px">
+      ${data ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:6px">
+        <span style="font-family:var(--font-mono);font-size:12px;color:var(--text2)">VirusTotal (${total} engines)</span>
+        <span class="badge ${vtCls}">${(mal+sus)>0?(mal+sus)+' flagged':'Limpo'}</span>
+      </div>
+      <div style="padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:6px">
+        <a href="${vtGuiUrl}" target="_blank" style="font-family:var(--font-mono);font-size:12px;color:var(--accent)">Ver análise completa no VirusTotal ↗</a>
+      </div>` : ''}
+      ${abuseScore !== null ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:6px">
+        <div>
+          <span style="font-family:var(--font-mono);font-size:12px;color:var(--text2)">AbuseIPDB</span>
+          ${abuseIocData.domain ? `<span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-left:8px">${escapeHtml(abuseIocData.domain)}</span>` : ''}
+        </div>
+        <span class="badge ${abuseCls}">${abuseScore}% confiança</span>
+      </div>
+      <div style="padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;font-family:var(--font-mono);font-size:11px;color:var(--text3)">
+        País: ${escapeHtml(abuseIocData.countryCode||'—')} | ISP: ${escapeHtml(abuseIocData.isp||'—')} | Uso: ${escapeHtml(abuseIocData.usageType||'—')}
+      </div>` : ''}
+      ${_iocManualLinks(ioc, type)}
+    </div>`;
+}
+
+function _renderIOCManual(ioc, type) {
+  document.getElementById('ioc-result-body').innerHTML = `
+    ${_renderIOCHeader(ioc, type)}
+    <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Verificar Manualmente</div>
+    <div style="display:grid;gap:6px">${_iocManualLinks(ioc, type)}</div>`;
+}
+
+function updateIOCTags() {
+  const c = document.getElementById('ioc-recent-tags');
+  const existing = c.querySelectorAll('.badge');
+  existing.forEach(e => e.remove());
+  iocHistory.forEach(h => {
+    const b = document.createElement('span');
+    b.className = 'badge neutral';
+    b.style.cursor = 'pointer';
+    b.textContent = h.length > 20 ? h.substring(0,20)+'...' : h;
+    b.onclick = () => { document.getElementById('ioc-input').value = h; runIOCSearch(); };
+    c.appendChild(b);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// ENRICHMENT
+// ═══════════════════════════════════════════════
+async function runEnrichment(useAI = false) {
+  const title = document.getElementById('enr-title').value.trim();
+  const type = document.getElementById('enr-type').value;
+  const sev = document.getElementById('enr-sev').value;
+  const clientId = document.getElementById('enr-client') && document.getElementById('enr-client').value;
+  const assigneeHuman = (document.getElementById('enr-assignee') && document.getElementById('enr-assignee').value.trim()) || 'analyst01';
+  const clientLabel = clientName(clientId) || 'Não informado';
+  const ips = document.getElementById('enr-ips').value.trim();
+  const emails = document.getElementById('enr-emails').value.trim();
+  const domains = document.getElementById('enr-domains').value.trim();
+  const hashes = document.getElementById('enr-hashes').value.trim();
+  const desc = document.getElementById('enr-desc').value.trim();
+
+  if (!title && !ips && !emails) { alert('Preencha ao menos o título e um indicador.'); return; }
+
+  document.getElementById('enrich-placeholder').classList.add('hidden');
+  document.getElementById('enrich-results').classList.add('hidden');
+  document.getElementById('enrich-loading').classList.remove('hidden');
+
+  const vtKey = getApiKey(LS.apiVt);
+  const hibpKey2 = getApiKey(LS.apiHibp);
+  const totalSteps = useAI ? 3 : 2;
+  const steps = [
+    `[ 1/${totalSteps} ] Coletando indicadores fornecidos...`,
+    `[ 2/${totalSteps} ] ${vtKey && hashes ? 'Consultando VirusTotal (hashes)...' : ips ? 'Preparando geolocalização (ip-api)...' : 'Classificando indicadores...'}`,
+    ...(useAI ? [`[ 3/${totalSteps} ] Enviando para análise de IA...`] : []),
+  ];
+  const stepsEl = document.getElementById('enrich-steps');
+  for (let s of steps) {
+    stepsEl.textContent = s;
+    await new Promise(r => setTimeout(r, 500));
+  }
+
+  // Geo lookup real para o primeiro IP informado
+  let ipGeoResult = 'N/A';
+  if (ips) {
+    const firstIp = ips.split(/[,\s]+/)[0].trim();
+    try {
+      const gr = await fetch(`https://ip-api.com/json/${encodeURIComponent(firstIp)}?fields=status,country,city,isp,as,proxy,hosting`);
+      const gd = await gr.json();
+      if (gd.status === 'success') {
+        ipGeoResult = `${gd.country} | ${gd.city} | ${gd.isp} | Proxy: ${gd.proxy} | Hosting: ${gd.hosting}`;
+      }
+    } catch(e) { ipGeoResult = 'Erro ao consultar ip-api.com'; }
+  }
+
+  // VT hash lookup real (primeiro hash)
+  let vtHashResult = 'N/A';
+  if (vtKey && hashes) {
+    const firstHash = hashes.split(/[,\s]+/)[0].trim();
+    try {
+      const vr = await fetch(`https://www.virustotal.com/api/v3/files/${firstHash.toLowerCase()}`, { headers: { 'x-apikey': vtKey } });
+      if (vr.ok) {
+        const vd = await vr.json();
+        const stats = vd.data?.attributes?.last_analysis_stats || {};
+        vtHashResult = `${stats.malicious||0} malicioso / ${stats.suspicious||0} suspeito / ${(stats.malicious||0)+(stats.suspicious||0)+(stats.harmless||0)+(stats.undetected||0)} engines`;
+      } else {
+        vtHashResult = `HTTP ${vr.status}`;
+      }
+    } catch(e) { vtHashResult = 'Erro: ' + e.message; }
+  } else if (hashes && !vtKey) {
+    vtHashResult = 'Chave VirusTotal não configurada — verificar manualmente';
+  }
+
+  const now = new Date();
+  const tsStr = now.toLocaleString('pt-BR');
+  const ticketNum = generateSocId();
+  window.__lastEnrichSoc = ticketNum;
+
+  const report = document.getElementById('enrich-report');
+  report.innerHTML = `
+<span class="t-key">═══════════════════════════════════════════</span>
+<span class="t-key">  PHANTOMSOC — RELATÓRIO DE ENRIQUECIMENTO</span>
+<span class="t-key">═══════════════════════════════════════════</span>
+<span class="t-key">ID chamado (rascunho):</span> <span class="t-val">${ticketNum}</span>
+<span class="t-key">Data/Hora    :</span> <span class="t-val">${tsStr}</span>
+<span class="t-key">Cliente      :</span> <span class="t-val">${escapeHtml(clientLabel)}</span>
+<span class="t-key">Analista     :</span> <span class="t-val">${escapeHtml(assigneeHuman + (useAI ? ' · assistido por IA' : ' · análise OSINT manual'))}</span>
+
+<span class="t-key">──────────────── INCIDENTE ────────────────</span>
+<span class="t-key">Título       :</span> <span class="t-val">${escapeHtml(title || 'Não informado')}</span>
+<span class="t-key">Tipo         :</span> <span class="t-val">${escapeHtml(type)}</span>
+<span class="t-key">Severidade   :</span> <span class="t-${sev === 'CRITICO' || sev === 'ALTO' ? 'warn' : 'ok'}">${escapeHtml(sev)}</span>
+
+<span class="t-key">──────────────── IoCs ─────────────────────</span>
+<span class="t-key">IPs          :</span> <span class="t-val">${escapeHtml(ips || 'N/A')}</span>
+<span class="t-key">Emails       :</span> <span class="t-val">${escapeHtml(emails || 'N/A')}</span>
+<span class="t-key">Domínios     :</span> <span class="t-val">${escapeHtml(domains || 'N/A')}</span>
+<span class="t-key">Hashes       :</span> <span class="t-val">${escapeHtml(hashes || 'N/A')}</span>
+
+<span class="t-key">──────────────── CONTEXTO ─────────────────</span>
+<span class="t-val">${escapeHtml(desc || 'Sem descrição adicional.')}</span>
+
+<span class="t-key">──────────────── ENRIQUECIMENTO AUTOMÁTICO ─</span>
+<span class="t-key">IP Geo (ip-api)  :</span> <span class="t-val">${ipGeoResult}</span>
+<span class="t-key">Hash VT          :</span> <span class="t-val">${vtHashResult}</span>
+<span class="t-key">Breach (HIBP)    :</span> <span class="t-val">${emails && hibpKey2 ? 'Ver seção Email/Breach' : emails ? 'Chave HIBP não configurada' : 'N/A'}</span>
+<span class="t-key">Blacklists       :</span> <span class="t-val">Verificação manual — links em IP/Domínio Lookup</span>
+<span class="t-key">MITRE ATT&CK     :</span> <span class="t-val">${useAI ? 'Correlação via IA — ver análise abaixo' : 'Correlação manual recomendada — https://attack.mitre.org'}</span>
+
+<span class="t-key">═══════════════════════════════════════════</span>`;
+
+  document.getElementById('enrich-loading').classList.add('hidden');
+  document.getElementById('enrich-results').classList.remove('hidden');
+
+  const panelTitle = document.getElementById('enrich-ai-panel-title');
+  const aiLabel = document.getElementById('enrich-ai-label');
+  const el = document.getElementById('enrich-ai-text');
+  el.classList.remove('blink');
+
+  if (!useAI) {
+    if (panelTitle) panelTitle.textContent = 'Próximos Passos — OSINT Manual';
+    if (aiLabel) aiLabel.textContent = 'PhantomSOC OSINT Guide';
+    el.textContent = '';
+    const osintMsg = [
+      '[ MODO OSINT — SEM IA ]',
+      '',
+      'O relatório foi gerado com dados reais de APIs abertas (ip-api.com, VirusTotal).',
+      'A análise de IA foi desativada pois nenhuma chave Anthropic está configurada.',
+      '',
+      'PRÓXIMOS PASSOS MANUAIS:',
+      '  1. Verifique os IPs em: https://www.abuseipdb.com',
+      '  2. Consulte os domínios em: https://urlscan.io / https://virustotal.com',
+      '  3. Verifique hashes em: https://www.virustotal.com',
+      '  4. Correlacione TTPs em: https://attack.mitre.org',
+      '  5. Cheque vazamentos de email em: https://haveibeenpwned.com',
+      '',
+      'Configure sua chave Anthropic em Configurações para ativar a análise por IA.',
+    ].join('\n');
+    await typeText(el, osintMsg, 10);
+    bumpQueryCount(1);
+    return;
+  }
+
+  const aiPrompt = `Você é analista SOC. Analise e enriqueça este incidente com base nos dados reais coletados:
+
+CLIENTE: ${clientLabel}
+TÍTULO: ${title || 'Não informado'}
+TIPO: ${type}
+SEVERIDADE: ${sev}
+IPs: ${ips || 'N/A'}
+EMAILS: ${emails || 'N/A'}
+DOMÍNIOS: ${domains || 'N/A'}
+HASHES: ${hashes || 'N/A'}
+DESCRIÇÃO: ${desc || 'Sem descrição'}
+
+DADOS REAIS COLETADOS:
+- Geolocalização IP (ip-api.com): ${ipGeoResult}
+- VirusTotal (hash): ${vtHashResult}
+
+Forneça análise completa incluindo:
+1. AVALIAÇÃO DE RISCO — contexto e impacto potencial baseado nos dados reais acima
+2. TÁTICAS MITRE ATT&CK — técnicas prováveis (T-numbers)
+3. INDICADORES ADICIONAIS — o que mais buscar/correlacionar
+4. PLANO DE AÇÃO IMEDIATO — passos nos próximos 30 minutos
+5. CONTENÇÃO — como limitar o impacto agora
+6. RECOMENDAÇÃO DE SEVERIDADE — manter ou escalar?`;
+
+  if (panelTitle) panelTitle.textContent = 'Análise IA do Incidente';
+  if (aiLabel) aiLabel.textContent = 'PhantomSOC AI Analyst';
+  const ai = await callAI(aiPrompt);
+  el.classList.add('blink');
+  await typeText(el, ai, 12);
+  el.classList.remove('blink');
+  bumpQueryCount(1);
+}
+
+function saveTicket() {
+  const title = document.getElementById('enr-title').value.trim();
+  const type = document.getElementById('enr-type').value;
+  const sev = document.getElementById('enr-sev').value;
+  const clientId = document.getElementById('enr-client') && document.getElementById('enr-client').value;
+  const assignee = (document.getElementById('enr-assignee') && document.getElementById('enr-assignee').value.trim()) || 'analyst01';
+
+  if (!title) {
+    alert('Informe o título do evento antes de salvar o chamado.');
+    return;
+  }
+  if (!clientId && !confirm('Nenhum cliente selecionado. O resumo por cliente ficará incompleto. Salvar mesmo assim?')) return;
+
+  const prio = SEV_TO_PRIO[sev] || 'MED';
+  const now = new Date();
+  const displayDate = now.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+  const socId = window.__lastEnrichSoc || generateSocId();
+
+  if (_events.some(e => e.socId === socId)) {
+    alert('Este ID já existe na fila. Clique em “Enriquecer com OSINT + IA” novamente para gerar um novo rascunho.');
+    return;
+  }
+
+  _events.push({
+    id: uid('e'),
+    socId,
+    clientId: clientId || null,
+    title,
+    assignee,
+    priority: prio,
+    status: 'Aberto',
+    incidentType: type,
+    description: (document.getElementById('enr-desc')?.value || '').trim(),
+    ips: (document.getElementById('enr-ips')?.value || '').trim(),
+    emails: (document.getElementById('enr-emails')?.value || '').trim(),
+    domains: (document.getElementById('enr-domains')?.value || '').trim(),
+    hashes: (document.getElementById('enr-hashes')?.value || '').trim(),
+    linkedTo: [],
+    createdAt: now.toISOString(),
+    displayDate
+  });
+  persistEvents();
+  renderEventTable();
+  generateHandoff();
+  addFeedLine('▣', 'SOC', `Chamado ${socId} registrado — ${title}`);
+
+  alert('Chamado ' + socId + ' salvo na fila de Eventos.');
+  switchView('tickets');
+}
+function copyReport() {
+  const text = document.getElementById('enrich-report').innerText;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => alert('Relatório copiado!'))
+      .catch(() => fallbackCopy(text, 'Relatório'));
+  } else fallbackCopy(text, 'Relatório');
+}
+
+// ═══════════════════════════════════════════════
+// AI CHAT
+// ═══════════════════════════════════════════════
+const chatHistory = [];
+async function sendAIChat() {
+  const inp = document.getElementById('ai-chat-input');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  await appendAndProcess(msg);
+}
+
+async function aiQuick(msg) { await appendAndProcess(msg); }
+
+async function appendAndProcess(msg) {
+  const log = document.getElementById('ai-chat-log');
+  const userEl = document.createElement('div');
+  userEl.style.cssText = 'background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:0.75rem 1rem;font-family:var(--font-mono);font-size:12px;color:var(--text2);align-self:flex-end';
+  userEl.textContent = msg;
+  log.appendChild(userEl);
+
+  const loadEl = document.createElement('div');
+  loadEl.className = 'ai-response';
+  const _prov = localStorage.getItem(LS.aiProvider) || 'gemini';
+  const _provLabels = { gemini: 'Gemini', anthropic: 'Claude', groq: 'Groq' };
+  loadEl.innerHTML = `<div class="ai-label">PhantomSOC AI · ${_provLabels[_prov] || _prov}</div><div class="loading"><div class="loading-bar"></div></div>`;
+  log.appendChild(loadEl);
+  log.scrollTop = log.scrollHeight;
+
+  chatHistory.push({ role: 'user', content: msg });
+
+  const chatSys = `Você é o PhantomSOC AI Analyst, analista SOC especializado em OSINT, threat intelligence, resposta a incidentes e MITRE ATT&CK. Responda em português brasileiro de forma técnica, direta e prática. Máximo 350 palavras.`;
+  const provider = localStorage.getItem(LS.aiProvider) || 'gemini';
+  const provLabels = { gemini: 'Gemini', anthropic: 'Claude', groq: 'Groq' };
+  const providerLabel = provLabels[provider] || provider;
+
+  let reply = 'Erro ao obter resposta.';
+  try {
+    if (provider === 'gemini') {
+      const geminiContents = chatHistory.map(m => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }]
+      }));
+      const key = getApiKey(LS.apiGemini);
+      if (!key) throw Object.assign(new Error('NO_KEY'), { code: 'NO_KEY' });
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: geminiContents, systemInstruction: { parts: [{ text: chatSys }] }, generationConfig: { maxOutputTokens: 900, temperature: 0.4 } })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
+      reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || reply;
+    } else if (provider === 'groq') {
+      const groqMessages = [{ role: 'system', content: chatSys }].concat(chatHistory);
+      const key = getApiKey(LS.apiGroq);
+      if (!key) throw Object.assign(new Error('NO_KEY'), { code: 'NO_KEY' });
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+        body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: groqMessages, max_tokens: 900, temperature: 0.4 })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
+      reply = data?.choices?.[0]?.message?.content || reply;
+    } else {
+      const data = await anthropicMessages({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: chatSys,
+        messages: chatHistory
+      });
+      reply = data.content?.[0]?.text || reply;
+    }
+  } catch (e) {
+    reply = e.code === 'NO_KEY' || e.message === 'NO_KEY'
+      ? `Configure a chave ${providerLabel} em ⚙ APIs no cabeçalho. Sem ela o chat não funciona.`
+      : ('Erro: ' + e.message);
+  }
+  chatHistory.push({ role: 'assistant', content: reply });
+
+  loadEl.innerHTML = `<div class="ai-label">PhantomSOC AI · ${providerLabel}</div><span></span>`;
+  await typeText(loadEl.querySelector('span'), reply, 12);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ═══════════════════════════════════════════════
+// REPORTS
+// ═══════════════════════════════════════════════
+async function generateReport() {
+  const el = document.getElementById('gen-report-result');
+  el.classList.remove('hidden');
+  const txt = document.getElementById('gen-report-text');
+  txt.textContent = 'Gerando relatório...';
+
+  const today = new Date().toLocaleDateString('pt-BR');
+  const q = localStorage.getItem(LS.queries) || '0';
+  const openT = _events.filter(e => e.status !== 'Fechado').length;
+  const crit = _events.filter(e => e.priority === 'CRIT').length;
+
+  const ai = await callAI(`Gere um relatório executivo SOC para a data ${today} com base nestes dados reais desta instalação local:
+- Total de eventos/chamados na base: ${_events.length}; em aberto ou em análise: ${openT}; com prioridade CRIT: ${crit}
+- Consultas OSINT acumuladas (contador local): ${q}
+- Clientes cadastrados: ${_clients.length}
+- Use o seguinte resumo agrupado por cliente:\n${buildHandoffText().slice(0, 2800)}
+
+Formato: Resumo executivo, Principais riscos refletidos nos eventos, Métricas operacionais, Recomendações para próximas 24h. Tom profissional. Se faltar contexto, indique lacunas.`);
+  typeText(txt, ai, 10);
+}
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+function refreshDashboard() {
+  updateDashboardStats();
+}
+function enrichTicket(socId) {
+  switchView('enrich');
+  const ev = _events.find(e => e.socId === socId);
+  document.getElementById('enr-title').value = ev ? ev.title : `Chamado ${socId} — Investigação OSINT`;
+  const sel = document.getElementById('enr-client');
+  if (sel && ev && ev.clientId) sel.value = ev.clientId;
+  const asn = document.getElementById('enr-assignee');
+  if (asn && ev && ev.assignee) asn.value = ev.assignee;
+  const tpsel = document.getElementById('enr-type');
+  if (tpsel && ev && ev.incidentType) tpsel.value = ev.incidentType;
+}
+function openNewTicket() {
+  switchView('enrich');
+}
+
+function clearEnrich() {
+  ['enr-title','enr-assignee','enr-ips','enr-emails','enr-domains','enr-hashes','enr-desc'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const sel = document.getElementById('enr-client');
+  if (sel) sel.selectedIndex = 0;
+  const sev = document.getElementById('enr-sev');
+  if (sev) sev.selectedIndex = 0;
+  const type = document.getElementById('enr-type');
+  if (type) type.selectedIndex = 0;
+  document.getElementById('enrich-results')?.classList.add('hidden');
+  document.getElementById('enrich-loading')?.classList.add('hidden');
+  document.getElementById('enrich-placeholder')?.classList.remove('hidden');
+  window.__lastEnrichSoc = null;
+}
+
+function clearAIChat() {
+  if (!confirm('Limpar todo o histórico do chat com a IA?')) return;
+  chatHistory.length = 0;
+  const log = document.getElementById('ai-chat-log');
+  if (!log) return;
+  const provider = localStorage.getItem(LS.aiProvider) || 'gemini';
+  const provLabels = { gemini: 'Gemini', anthropic: 'Claude', groq: 'Groq' };
+  log.innerHTML = `<div class="ai-response">
+    <div class="ai-label">PhantomSOC AI · ${provLabels[provider] || provider}</div>
+    Histórico limpo. Como posso ajudar?
+  </div>`;
+  document.getElementById('ai-chat-input').value = '';
+}
+
+// ─── VER EVENTO (modal de detalhes) ───────────────
+let _viewingEventId = null;
+function viewEvent(socId) {
+  const ev = _events.find(e => e.socId === socId);
+  if (!ev) return;
+  _viewingEventId = socId;
+
+  const prioCls = { CRIT: '#ff0066', HIGH: '#ff4757', MED: '#ffa502', LOW: '#00ff9d' };
+  const statusCls = { Aberto: '#2ee6ff', 'Análise': '#ffa502', Fechado: '#00ff9d' };
+  const color = prioCls[ev.priority] || 'var(--text)';
+  const scolor = statusCls[ev.status] || 'var(--text3)';
+
+  const row = (label, val, mono) => val
+    ? `<div style="display:flex;gap:10px;font-size:12px;border-bottom:1px solid var(--border);padding:6px 0">
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);min-width:110px;flex-shrink:0">${label}</span>
+        <span style="${mono ? 'font-family:var(--font-mono);' : ''}color:var(--text)">${escapeHtml(String(val))}</span>
+      </div>`
+    : '';
+
+  const linkedHtml = ev.linkedTo && ev.linkedTo.length > 0
+    ? `<div style="display:flex;gap:10px;font-size:12px;border-bottom:1px solid var(--border);padding:6px 0">
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);min-width:110px;flex-shrink:0">Vinculado a</span>
+        <span>${ev.linkedTo.map(id => `<span style="font-family:var(--font-mono);font-size:11px;color:var(--accent);background:var(--bg3);padding:2px 6px;border-radius:4px;cursor:pointer" onclick="viewEvent(${JSON.stringify(id)})">${escapeHtml(id)}</span>`).join(' ')}</span>
+      </div>`
+    : '';
+
+  const descHtml = ev.description
+    ? `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.75rem;margin-top:4px">
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-bottom:6px">DESCRIÇÃO / CONTEXTO</div>
+        <div style="font-size:12px;color:var(--text);line-height:1.6;white-space:pre-wrap">${escapeHtml(ev.description)}</div>
+      </div>`
+    : '';
+
+  document.getElementById('event-detail-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+      <span style="font-family:var(--font-mono);font-size:18px;color:${color};font-weight:700">${escapeHtml(ev.socId)}</span>
+      <span style="font-size:11px;padding:2px 8px;border-radius:4px;background:${color}22;color:${color};border:1px solid ${color}55">${ev.priority}</span>
+      <span style="font-size:11px;padding:2px 8px;border-radius:4px;background:${scolor}22;color:${scolor};border:1px solid ${scolor}55">${escapeHtml(ev.status)}</span>
+    </div>
+    <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:8px">${escapeHtml(ev.title)}</div>
+    ${row('Cliente', clientName(ev.clientId) || '—')}
+    ${row('Analista', ev.assignee || '—')}
+    ${row('Tipo', ev.incidentType || '—')}
+    ${row('Data', ev.displayDate || ev.createdAt || '—', true)}
+    ${row('IPs', ev.ips || '', true)}
+    ${row('Emails', ev.emails || '', true)}
+    ${row('Domínios', ev.domains || '', true)}
+    ${row('Hashes', ev.hashes || '', true)}
+    ${linkedHtml}
+    ${descHtml}
+  `;
+
+  document.getElementById('event-detail-enrich-btn').onclick = () => { closeEventDetail(); enrichTicket(socId); };
+
+  // Preenche select de vínculo
+  const linkSel = document.getElementById('event-link-select');
+  linkSel.innerHTML = '<option value="">— Selecione um evento —</option>';
+  _events.filter(e => e.socId !== socId && !(ev.linkedTo || []).includes(e.socId)).forEach(e => {
+    const opt = document.createElement('option');
+    opt.value = e.socId;
+    opt.textContent = `[${e.socId}] ${e.title.substring(0, 40)}`;
+    linkSel.appendChild(opt);
+  });
+  document.getElementById('event-detail-link-btn').onclick = () => {
+    const sel = document.getElementById('event-link-selector');
+    sel.style.display = sel.style.display === 'none' ? 'block' : 'none';
+  };
+  document.getElementById('event-link-selector').style.display = 'none';
+
+  document.getElementById('event-detail-modal').classList.remove('hidden');
+}
+function closeEventDetail() {
+  document.getElementById('event-detail-modal').classList.add('hidden');
+  _viewingEventId = null;
+}
+function confirmLinkEvent() {
+  const targetId = document.getElementById('event-link-select').value;
+  if (!targetId || !_viewingEventId) return;
+  const ev = _events.find(e => e.socId === _viewingEventId);
+  const target = _events.find(e => e.socId === targetId);
+  if (!ev || !target) return;
+  if (!ev.linkedTo) ev.linkedTo = [];
+  if (!target.linkedTo) target.linkedTo = [];
+  if (!ev.linkedTo.includes(targetId)) ev.linkedTo.push(targetId);
+  if (!target.linkedTo.includes(_viewingEventId)) target.linkedTo.push(_viewingEventId);
+  persistEvents();
+  generateHandoff();
+  alert(`Vínculo criado: ${_viewingEventId} ↔ ${targetId}`);
+  viewEvent(_viewingEventId); // recarrega modal
+}
+
+// ─── GRÁFICO DE VOLUME DO DIA ─────────────────────
+let _chartType = 'column';
+
+function setChartType(type) {
+  _chartType = type;
+  document.getElementById('chart-btn-col').className = type === 'column' ? 'btn primary' : 'btn';
+  document.getElementById('chart-btn-pie').className = type === 'pie' ? 'btn primary' : 'btn';
+  document.getElementById('chart-btn-col').style.cssText = 'font-size:10px;padding:3px 10px';
+  document.getElementById('chart-btn-pie').style.cssText = 'font-size:10px;padding:3px 10px';
+  renderVolumeChart();
+}
+
+function renderVolumeChart() {
+  const canvas = document.getElementById('volume-canvas');
+  const legend = document.getElementById('volume-legend');
+  const empty  = document.getElementById('volume-empty');
+  const label  = document.getElementById('chart-date-label');
+  if (!canvas) return;
+
+  if (label) label.textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+
+  const today = new Date().toDateString();
+  const todayEvents = _events.filter(e => e.createdAt && new Date(e.createdAt).toDateString() === today);
+
+  const typeColors = {
+    'Phishing':'#2ee6ff','Brute Force':'#ffa502','Malware / Ransomware':'#ff4757',
+    'C2 / Botnet':'#ff0066','Exfiltração de Dados':'#c084fc','Insider Threat':'#ffd32a',
+    'Reconhecimento':'#00ff9d','DDoS':'#ff6b81','Outro':'#747d8c'
+  };
+
+  const counts = {};
+  todayEvents.forEach(e => {
+    const t = e.incidentType || 'Outro';
+    counts[t] = (counts[t] || 0) + 1;
+  });
+  const active = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+  if (active.length === 0) {
+    canvas.style.display = 'none';
+    if (legend) legend.innerHTML = '';
+    if (empty) empty.style.display = 'block';
+    return;
+  }
+  if (empty) empty.style.display = 'none';
+  canvas.style.display = 'block';
+
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.parentElement.clientWidth || 600;
+  const H = _chartType === 'pie' ? Math.min(W * 0.55, 220) : 180;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  if (_chartType === 'column') {
+    _drawColumnChart(ctx, W, H, active, typeColors);
+  } else {
+    _drawPieChart(ctx, W, H, active, typeColors);
+  }
+
+  // Legenda
+  if (legend) {
+    legend.innerHTML = active.map(([type, count]) => {
+      const color = typeColors[type] || '#747d8c';
+      const short = type.length > 20 ? type.substring(0, 18) + '…' : type;
+      return `<span style="display:flex;align-items:center;gap:4px;color:var(--text2)">
+        <span style="width:10px;height:10px;border-radius:2px;background:${color};flex-shrink:0"></span>
+        ${short} <strong style="color:${color}">${count}</strong>
+      </span>`;
+    }).join('');
+  }
+}
+
+function _drawColumnChart(ctx, W, H, active, typeColors) {
+  const pad = { top: 16, right: 10, bottom: 36, left: 28 };
+  const cW = W - pad.left - pad.right;
+  const cH = H - pad.top - pad.bottom;
+  const max = active[0][1];
+  const n = active.length;
+  const gap = Math.max(4, Math.floor(cW * 0.08 / n));
+  const barW = Math.floor((cW - gap * (n + 1)) / n);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 4; i++) {
+    const y = pad.top + cH - (cH / 4) * i;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + cW, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.font = `${9 * (window.devicePixelRatio||1) < 1 ? 9 : 9}px monospace`;
+    ctx.fillText(Math.round(max / 4 * i), 2, y + 3);
+  }
+  // Baseline
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.beginPath(); ctx.moveTo(pad.left, pad.top + cH); ctx.lineTo(pad.left + cW, pad.top + cH); ctx.stroke();
+
+  active.forEach(([type, count], i) => {
+    const color = typeColors[type] || '#747d8c';
+    const x = pad.left + gap * (i + 1) + barW * i;
+    const bH = Math.round((count / max) * cH);
+    const y = pad.top + cH - bH;
+
+    // Bar gradient
+    const grad = ctx.createLinearGradient(x, y, x, y + bH);
+    grad.addColorStop(0, color);
+    grad.addColorStop(1, color + '55');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, y, barW, bH, [3, 3, 0, 0]) : ctx.rect(x, y, barW, bH);
+    ctx.fill();
+
+    // Count on top
+    ctx.fillStyle = color;
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(count, x + barW / 2, y - 4);
+
+    // Label below
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.font = '9px monospace';
+    const short = type.length > 8 ? type.substring(0, 7) + '…' : type;
+    ctx.fillText(short, x + barW / 2, pad.top + cH + 14);
+  });
+  ctx.textAlign = 'left';
+}
+
+function _drawPieChart(ctx, W, H, active, typeColors) {
+  const total = active.reduce((s, [, v]) => s + v, 0);
+  const cx = W / 2, cy = H / 2;
+  const r = Math.min(cx, cy) - 16;
+  let angle = -Math.PI / 2;
+
+  active.forEach(([type, count]) => {
+    const slice = (count / total) * Math.PI * 2;
+    const color = typeColors[type] || '#747d8c';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, angle, angle + slice);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = '#06090e';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Percentagem no slice (só se grande o suficiente)
+    if (slice > 0.3) {
+      const mid = angle + slice / 2;
+      const tx = cx + Math.cos(mid) * r * 0.65;
+      const ty = cy + Math.sin(mid) * r * 0.65;
+      ctx.fillStyle = '#000000bb';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(Math.round(count / total * 100) + '%', tx, ty);
+    }
+    angle += slice;
+  });
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+}
+function refreshFeeds() {
+  updateReportsStats();
+}
+
+// Keyboard shortcut Enter para inputs
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'ip-input') runIPLookup();
+  if (e.key === 'Enter' && e.target.id === 'email-input') runEmailBreach();
+  if (e.key === 'Enter' && e.target.id === 'ioc-input') runIOCSearch();
+  if (e.key === 'Enter' && e.target.id === 'user-input') runUserRecon();
+  if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'ai-chat-input') { e.preventDefault(); sendAIChat(); }
+});
+
+initApp();
+</script>
+</body>
+</html>
